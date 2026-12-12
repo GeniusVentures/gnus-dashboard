@@ -13,7 +13,8 @@ describe("runtime wallet states on the mock", () => {
         mock = installMock(win, { profile });
       },
     });
-  const header = (address = FIRST) => cy.contains("Earning as", { timeout: 12000 }).should("contain", address);
+  const header = (address = FIRST) =>
+    cy.contains("Earning as", { timeout: 12000 }).next(".address-pill").should("contain", address);
 
   it("shows the switching banner, then the new identity", () => {
     visit("switching");
@@ -37,14 +38,15 @@ describe("runtime wallet states on the mock", () => {
     cy.then(() => mock.controls.setNetwork({ sdk: "mainnet", evmChainId: 1 }));
     cy.contains("Wrong network");
     cy.contains("GeniusWallet is on mainnet. This dashboard works on staging. Switch the network in GeniusWallet.");
-    cy.contains("Network: mainnet, chain 1");
+    cy.get("header .chain-name").should("have.text", "Ethereum").and("have.attr", "title", "mainnet");
   });
 
   it("shows the network the wallet reports on another EVM chain without blocking", () => {
     visit("today");
     header();
     cy.then(() => mock.controls.setNetwork({ sdk: "staging", evmChainId: 97 }));
-    cy.contains("Network: staging, chain 97");
+    // Chain 97 is not one the dashboard names, so the badge falls back to the number.
+    cy.get("header .chain-name").should("have.text", "chain 97").and("have.attr", "title", "staging");
     cy.contains("Wrong network").should("not.exist");
   });
 

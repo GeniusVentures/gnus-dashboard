@@ -9,17 +9,21 @@ const visit = (profile = "today") =>
   });
 
 describe("Earnings on the today profile", () => {
-  it("shows the node account's balance and processing, and every null as Not available yet", () => {
+  it("shows the node account's balance and processing, and the null fields as Not available yet", () => {
     visit();
     cy.get("h1", { timeout: 12000 }).should("have.text", "Earnings");
-    cy.contains("For the account that earns: 0xa1a1...a1a1");
+    // The account these figures belong to is the header's Earning as chip.
+    cy.contains("Earning as").next(".address-pill").should("contain", "0xa1a1...a1a1");
     cy.contains("These figures cover this account only, not its child accounts.");
     cy.contains("dd", "12 GNUS");
-    cy.contains("This node is processing jobs.");
+    cy.get(".status-pill").should("have.text", "Processing jobs");
     cy.contains("The network doesn't report processed jobs per account yet.");
     cy.contains("The network doesn't report earnings per account yet.");
+    cy.contains("h2", "History not available yet");
     cy.contains("Your earnings history shows up here once the network reports it.");
-    cy.get("main").invoke("text").then((text) => expect(text.match(/Not available yet/g)).to.have.length(3));
+    // jobsProcessed and earned.total are null; a null history is its own empty
+    // state, not the literal.
+    cy.get("main").invoke("text").then((text) => expect(text.match(/Not available yet/g)).to.have.length(2));
     cy.get("table").should("not.exist");
   });
 });
@@ -51,7 +55,7 @@ describe("Earnings in other states", () => {
 
   it("Refresh sends one more read, and the page says when it was last updated", () => {
     visit("today");
-    cy.contains("Last updated", { timeout: 12000 });
+    cy.contains("Updated", { timeout: 12000 });
     cy.then(() => expect(reads()).to.eq(1));
     cy.contains("button", "Refresh").click();
     cy.then(() => expect(reads()).to.eq(2));
@@ -60,9 +64,9 @@ describe("Earnings in other states", () => {
 
   it("a node account switch re-reads and shows the new account", () => {
     visit("today");
-    cy.contains("For the account that earns: 0xa1a1...a1a1", { timeout: 12000 });
+    cy.contains("Earning as", { timeout: 12000 }).next(".address-pill").should("contain", "0xa1a1...a1a1");
     cy.then(() => mock.controls.switchAccount());
-    cy.contains("For the account that earns: 0xa2a2...a2a2");
+    cy.get("header").contains(".address-pill", "0xa2a2...a2a2");
     cy.then(() => expect(reads()).to.eq(2));
   });
 });

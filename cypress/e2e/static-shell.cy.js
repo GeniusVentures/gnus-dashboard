@@ -1,7 +1,9 @@
 import { installMock } from "../../lib/gnus/mock/install";
 
+// title defaults to h1; "/" keeps the Dashboard title under its hero heading
+// (textContent: the <br/> between the sentences leaves no space).
 const routes = [
-  { path: "/", h1: "Dashboard" },
+  { path: "/", h1: "Submit compute jobs.Watch the network run them.", title: "Dashboard" },
   { path: "/submit", h1: "Submit a job" },
   { path: "/jobs", h1: "My jobs" },
   { path: "/jobs/detail", h1: "Job detail" },
@@ -17,7 +19,7 @@ describe("static shell", () => {
     cy.get("@api").should("not.have.been.called");
   });
 
-  routes.forEach(({ path, h1 }) => {
+  routes.forEach(({ path, h1, title }) => {
     it(`shows ${path}`, () => {
       cy.visit(path, {
         onBeforeLoad(win) {
@@ -25,7 +27,7 @@ describe("static shell", () => {
         },
       });
       cy.get("h1").should("have.text", h1);
-      cy.title().should("eq", `${h1} | GNUS.AI Dashboard`);
+      cy.title().should("eq", `${title ?? h1} | GNUS.AI Dashboard`);
       cy.get("header").should("have.length", 1);
       cy.get("header nav a[href='/submit']").should("have.text", "Submit a job");
       cy.get("header nav a[href='/jobs']").should("have.text", "My jobs");

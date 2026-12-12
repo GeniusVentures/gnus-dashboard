@@ -1,9 +1,13 @@
 import { installMock } from "../../lib/gnus/mock/install";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+// The design pass made the dashboard dark-only: #0b1324 under any color-scheme
+// preference (no prefers-color-scheme media queries exist). Both emulations
+// must render that same page; axe still runs under both preferences so a media
+// query that ever returns is checked too.
 const SCHEMES = [
-  { name: "light", background: "rgb(255, 255, 255)" },
-  { name: "dark", background: "rgb(0, 0, 0)" },
+  { name: "light", background: "rgb(11, 19, 36)" },
+  { name: "dark", background: "rgb(11, 19, 36)" },
 ];
 
 function emulate(scheme) {
@@ -162,7 +166,7 @@ describe("keyboard on jobs and earnings", () => {
 
   it("reaches Refresh on Earnings and Enter reads once more", () => {
     visit("/earnings", "today");
-    cy.contains("Last updated", { timeout: 12000 });
+    cy.contains("Updated", { timeout: 12000 });
     tabUntil(($el) => $el.text() === "Refresh");
     const reads = () => mock.controls.calls.filter((c) => c.method === "gnus_getEarnings").length;
     cy.then(() => expect(reads()).to.eq(1));

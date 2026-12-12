@@ -7,10 +7,11 @@ describe("connect and identity", () => {
         installMock(win, {});
       },
     });
-    cy.contains("Earning as").should("contain", "0xa1a1...a1a1");
-    cy.contains("Paying from").should("contain", "0xb2b2...b2b2");
-    cy.contains("Network: staging, chain 80002");
-    cy.get("h1").should("have.text", "Dashboard");
+    cy.contains("Earning as").next(".address-pill").should("contain", "0xa1a1...a1a1");
+    cy.contains("Paying from").next(".address-pill").should("contain", "0xb2b2...b2b2");
+    cy.get("header .chain-name").should("have.text", "Amoy testnet").and("have.attr", "title", "staging");
+    // textContent of the hero h1: the <br/> between the sentences leaves no space.
+    cy.get("h1").should("have.text", "Submit compute jobs.Watch the network run them.");
   });
 
   it("asks for GeniusWallet when there is none", () => {
@@ -32,8 +33,8 @@ describe("connect-time states on the mock", () => {
       },
     });
   const header = () => {
-    cy.contains("Earning as", { timeout: 12000 }).should("contain", "0xa1a1...a1a1");
-    cy.contains("Network: staging, chain 80002");
+    cy.contains("Earning as", { timeout: 12000 }).next(".address-pill").should("contain", "0xa1a1...a1a1");
+    cy.get("header .chain-name").should("have.text", "Amoy testnet").and("have.attr", "title", "staging");
   };
 
   it("waits for the connect prompt, then shows the identities", () => {

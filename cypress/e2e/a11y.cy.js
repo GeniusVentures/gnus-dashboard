@@ -1,9 +1,13 @@
 import { installMock } from "../../lib/gnus/mock/install";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+// The design pass made the dashboard dark-only: #0b1324 under any color-scheme
+// preference (no prefers-color-scheme media queries exist). Both emulations
+// must render that same page; axe still runs under both preferences so a media
+// query that ever returns is checked too.
 const SCHEMES = [
-  { name: "light", background: "rgb(255, 255, 255)" },
-  { name: "dark", background: "rgb(0, 0, 0)" },
+  { name: "light", background: "rgb(11, 19, 36)" },
+  { name: "dark", background: "rgb(11, 19, 36)" },
 ];
 
 const FIRST = "0xa1a1...a1a1";
@@ -39,10 +43,13 @@ const visit = (profile, extra = {}) =>
       mock = installMock(win, { profile, ...extra });
     },
   });
-const header = () => cy.contains("Earning as", { timeout: 12000 }).should("contain", FIRST);
+// The identity chip is label span + address pill siblings; the address lives in the pill.
+const header = () =>
+  cy.contains("Earning as", { timeout: 12000 }).next(".address-pill").should("contain", FIRST);
 
 const STATES = [
-  ["ready home page", () => { visit("today"); header(); cy.get("h1").should("have.text", "Dashboard"); }],
+  // textContent of the hero h1: the <br/> between the sentences leaves no space.
+  ["ready home page", () => { visit("today"); header(); cy.get("h1").should("have.text", "Submit compute jobs.Watch the network run them."); }],
   ["connecting", () => { visit("connectPrompt"); cy.get("h1").should("have.text", "Confirm in your wallet"); }],
   ["denied", () => {
     visit("connectPrompt");
@@ -163,7 +170,7 @@ describe("keyboard", () => {
     cy.get("h1").should("have.text", "Confirm in your wallet");
   });
 
-  it("tabs from the top through the brand, both copy buttons and the three sections", () => {
+  it("tabs from the top through the brand, the three sections and both copy buttons", () => {
     cy.viewport(1300, 800);
     visit("today");
     header();
@@ -177,11 +184,11 @@ describe("keyboard", () => {
     cy.then(() => {
       expect(seen).to.deep.eq([
         "GNUS Dashboard",
-        "Copy earning address",
-        "Copy paying address",
         "Submit a job",
         "My jobs",
         "Earnings",
+        "Copy earning address",
+        "Copy paying address",
       ]);
     });
   });
