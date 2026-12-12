@@ -118,8 +118,11 @@ $min-contrast-ratio: 4.5 !default;
 // Body
 //
 // Settings for the `<body>` element.
-// Light and dark follow the OS scheme with CSS only, so no script runs and nothing flashes.
-$color-mode-type: media-query;
+// The dashboard is dark-only: <html data-bs-theme="dark"> is static, so the dark
+// palette must come from that attribute, not the OS scheme. With media-query a
+// light OS preference kept bootstrap's light values (white field backgrounds,
+// dark emphasis colors) under the pinned dark text — white-on-white inputs.
+$color-mode-type: data;
 $body-bg: $white !default;
 $body-color: $gray-1000 !default;
 $body-bg-dark: $black;
