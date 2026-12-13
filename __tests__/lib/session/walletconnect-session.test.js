@@ -78,6 +78,45 @@ describe("restoring a stored session", () => {
     expect(screen.getByText("ready")).toBeInTheDocument();
   });
 
+  test("a delete the relay replays after the ping timed out brings a fresh code on its own", async () => {
+    const relay = await pairedRelay();
+    relay.controls.endFromWalletWhileAway({ code: 6000, message: "User disconnected." });
+    await reopen(relay);
+    expect(screen.getByRole("heading", { name: "Looking for GeniusWallet" })).toBeInTheDocument();
+    await tick(10000);
+    expect(screen.getByRole("heading", { name: "Wallet offline" })).toBeInTheDocument();
+    act(() => relay.controls.deliverQueuedDeletes());
+    await tick(0);
+    expect(relay.controls.proposals).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Connect GeniusWallet" })).toBeInTheDocument();
+    expect(document.querySelector("svg path")).toBeInTheDocument();
+  });
+
+  test("a restored session whose first read gets no answer while the relay is up ends in a fresh code", async () => {
+    const relay = await pairedRelay();
+    const [session] = relay.getSessions();
+    relay.controls.setWalletIgnoresRequests(true);
+    await reopen(relay);
+    expect(screen.getByRole("heading", { name: "Confirm in your wallet" })).toBeInTheDocument();
+    await tick(60000);
+    expect(relay.controls.disconnects.map((d) => d.topic)).toEqual([session.topic]);
+    expect(relay.controls.proposals).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Connect GeniusWallet" })).toBeInTheDocument();
+    expect(document.querySelector("svg path")).toBeInTheDocument();
+  });
+
+  test("a restored session whose first read gets no answer while the network is down keeps the session", async () => {
+    const relay = await pairedRelay();
+    relay.controls.setWalletIgnoresRequests(true);
+    await reopen(relay);
+    expect(screen.getByRole("heading", { name: "Confirm in your wallet" })).toBeInTheDocument();
+    relay.controls.setOnline(false);
+    await tick(60000);
+    expect(relay.controls.proposals).toHaveLength(1);
+    expect(relay.controls.disconnects).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "Wallet offline" })).toBeInTheDocument();
+  });
+
   test("of two stored gnus sessions the newer is attached and the older is ended", async () => {
     const relay = createFakeRelay();
     for (let i = 0; i < 2; i += 1) {

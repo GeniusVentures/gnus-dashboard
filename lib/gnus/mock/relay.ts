@@ -45,7 +45,13 @@ export interface RelayControls {
   expirePending(): void;
   /** Ends every session as the wallet would, with an optional reason. */
   endFromWallet(reason?: WcReason): void;
+  /** The wallet ends every session while the page is away: the delete is queued, and reaches the page only through deliverQueuedDeletes(). */
+  endFromWalletWhileAway(reason?: WcReason): void;
+  /** The relay replays the queued deletes to the page after it re-subscribes, as the real relay does. */
+  deliverQueuedDeletes(): void;
   setOnline(online: boolean): void;
+  /** The wallet's app layer ignores every request while its SDK session still answers pings: the revoked-site state. */
+  setWalletIgnoresRequests(ignore: boolean): void;
   readonly requests: Array<{ method: string; params: unknown; expiry?: number; chainId: string; topic: string }>;
   readonly disconnects: Array<{ topic: string; reason: WcReason }>;
   readonly proposals: Array<{ uri: string }>;
@@ -105,10 +111,13 @@ export function createFakeRelay(options: RelayOptions = {}): FakeRelay {
   const disconnects: RelayControls["disconnects"] = [];
   const proposals: RelayControls["proposals"] = [];
   let online = profile !== "offline";
+  let walletIgnoresRequests = false;
   const slot: { proposal: Pending | null } = { proposal: null };
   let pings = 0;
   let closes = 0;
   let topics = 0;
+  // Deletes the wallet sent while the page was away: the relay queues them and replays them on the next subscribe.
+  const queuedDeletes: Array<{ topic: string; reason?: WcReason }> = [];
 
   function emit<E extends keyof WcEventMap>(event: E, args: WcEventMap[E]): void {
     for (const listener of [...(listeners.get(event) ?? [])]) {
@@ -179,8 +188,23 @@ export function createFakeRelay(options: RelayOptions = {}): FakeRelay {
         emit("session_delete", reason ? { topic, reason } : { topic });
       }
     },
+    endFromWalletWhileAway(reason) {
+      for (const topic of [...sessions.keys()]) {
+        queuedDeletes.push(reason ? { topic, reason } : { topic });
+      }
+    },
+    deliverQueuedDeletes() {
+      for (const pending of queuedDeletes.splice(0)) {
+        // The page applies the replay by deleting its stored record, so the session is gone on both sides.
+        drop(pending.topic);
+        emit("session_delete", pending.reason ? { topic: pending.topic, reason: pending.reason } : { topic: pending.topic });
+      }
+    },
     setOnline(next) {
       online = next;
+    },
+    setWalletIgnoresRequests(next) {
+      walletIgnoresRequests = next;
     },
     requests,
     disconnects,
@@ -226,7 +250,7 @@ export function createFakeRelay(options: RelayOptions = {}): FakeRelay {
     },
     request({ topic, chainId, request, expiry }) {
       requests.push({ method: request.method, params: wire(request.params), expiry, chainId, topic });
-      if (!online) {
+      if (!online || walletIgnoresRequests) {
         return new Promise(() => {});
       }
       const run = provider.request({ method: request.method, params: wire(request.params) });
@@ -251,7 +275,8 @@ export function createFakeRelay(options: RelayOptions = {}): FakeRelay {
     },
     ping({ topic }) {
       pings += 1;
-      if (!online) {
+      // A session the wallet deleted while the page was away has no responder: the ping hangs until the replayed delete lands.
+      if (!online || queuedDeletes.some((pending) => pending.topic === topic)) {
         return new Promise(() => {});
       }
       return sessions.has(topic) ? Promise.resolve() : Promise.reject(new Error(`No matching key. session topic doesn't exist: ${topic}`));

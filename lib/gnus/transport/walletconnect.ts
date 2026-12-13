@@ -60,7 +60,11 @@ export interface SignClientLike {
 export interface WalletConnectModule {
   /** Null when this build has no Reown project id. */
   createClient(): Promise<SignClientLike | null>;
-  createWalletConnectTransport(client: SignClientLike, session: WcSession): Transport;
+  createWalletConnectTransport(
+    client: SignClientLike,
+    session: WcSession,
+    options: { firstReadOpensPrompt?: boolean },
+  ): Transport;
   classifyNamespaces(session: WcSession): SessionKind;
 }
 
@@ -146,10 +150,15 @@ const READ_WAIT_MS = 60_000;
 const HUMAN_EXPIRY_SECONDS = 900;
 const HUMAN_WAIT_MS = HUMAN_EXPIRY_SECONDS * 1000;
 
-export function createWalletConnectTransport(client: SignClientLike, session: WcSession): Transport {
+export function createWalletConnectTransport(
+  client: SignClientLike,
+  session: WcSession,
+  options: { firstReadOpensPrompt?: boolean } = {},
+): Transport {
   const approved = new Set(session.namespaces.eip155?.methods ?? []);
   // The first gnus_getAccounts, and the first after a refusal, opens a prompt in the wallet.
-  let mayPrompt = true;
+  // A restored session already had its prompt answered when the pairing was made.
+  let mayPrompt = options.firstReadOpensPrompt !== false;
   const listeners = new Map<string, Set<Listener>>();
   const emit = (name: string, payload: unknown): void => {
     for (const listener of [...(listeners.get(name) ?? [])]) {

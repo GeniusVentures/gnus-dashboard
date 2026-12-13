@@ -69,6 +69,8 @@ export function createSessionStore(env: SessionEnv): SessionStore {
   let retryTimer: unknown = null;
   let retryStep = 0;
   let readInFlight = false;
+  // The connect read belongs to a session restored from storage, whose first failure can mean the wallet revoked it.
+  let restoreRead = false;
   let slowReads = 0;
   // Counts identity events, so a read that began before one cannot put the older identity back.
   let identityEvents = 0;
@@ -138,19 +140,28 @@ export function createSessionStore(env: SessionEnv): SessionStore {
       return;
     }
     readInFlight = true;
+    const restoring = restoreRead;
     const seen = identityEvents;
     const read = client.getAccounts();
     (source === "identity" ? track(read) : read).then(
       (accounts) => {
         readInFlight = false;
+        restoreRead = false;
         if (!disposed && (seen === identityEvents || state.accounts === null)) {
           dispatch({ type: "accountsReceived", accounts });
         }
       },
       (err: unknown) => {
         readInFlight = false;
+        restoreRead = false;
         if (!disposed) {
           const error = normalizeError(err);
+          // A restored session that stays silent while the network is up was revoked on the wallet side:
+          // the wallet answers its pings but drops every request. End it and bring a fresh code.
+          if (restoring && source === "connect" && error.kind === "walletOffline" && walletConnect?.isOnline() === true) {
+            dropSessionAndPair();
+            return;
+          }
           dispatch(source === "connect" ? { type: "connectFailed", error } : { type: "errorReported", error, source });
         }
       },
@@ -221,19 +232,19 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     closing?.close().catch(() => {});
   }
 
-  function attachSession(session: WcSession): void {
+  function attachSession(session: WcSession, firstReadOpensPrompt: boolean): void {
     if (!walletConnect || !wcModule) {
       return;
     }
     wcSession = session;
-    attach(wcModule.createWalletConnectTransport(walletConnect, session), "walletconnect");
+    attach(wcModule.createWalletConnectTransport(walletConnect, session, { firstReadOpensPrompt }), "walletconnect");
   }
 
   // The wallet's decision stands, but a session that is not GeniusWallet, or too old, is ended here so the next connect pairs fresh.
   function onApproved(session: WcSession): void {
     const verdict = wcModule?.classifyNamespaces(session) ?? "notGenius";
     if (verdict === "ok") {
-      attachSession(session);
+      attachSession(session, true);
       return;
     }
     walletConnect?.disconnect({ topic: session.topic, reason: END_REASON }).catch(() => {});
@@ -261,6 +272,7 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     if (!wc) {
       return;
     }
+    restoreRead = false;
     pairingStale = false;
     const run = (pairingRun += 1);
     void (async () => {
@@ -299,6 +311,20 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     });
   }
 
+  // The session is gone on the wallet side: end it here too and ask for a fresh code.
+  function dropSessionAndPair(): void {
+    const topic = wcSession?.topic ?? pendingSession?.topic;
+    wcSession = null;
+    pendingSession = null;
+    pairingRun += 1;
+    client?.close();
+    client = null;
+    if (topic) {
+      walletConnect?.disconnect({ topic, reason: END_REASON }).catch(() => {});
+    }
+    pair();
+  }
+
   async function restore(session: WcSession): Promise<void> {
     const wc = walletConnect;
     if (!wc) {
@@ -313,13 +339,12 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     }
     if (answer === "ok") {
       pendingSession = null;
-      attachSession(session);
+      restoreRead = true;
+      attachSession(session, false);
     } else if (answer === "timeout") {
       dispatch({ type: "walletOffline" });
     } else {
-      pendingSession = null;
-      wc.disconnect({ topic: session.topic, reason: END_REASON }).catch(() => {});
-      pair();
+      dropSessionAndPair();
     }
   }
 
@@ -368,6 +393,17 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     }
     walletConnect = wc;
     cleanups.push(closeWalletConnect);
+    // The relay replays a session_delete that arrived while the page was away. Before the transport attaches,
+    // nothing else watches for it, and the machine would sit on "Wallet offline" with a stored session that no longer exists.
+    const onStoredSessionDeleted = ({ topic }: { topic: string }): void => {
+      if (disposed || wcSession !== null || pendingSession?.topic !== topic) {
+        return;
+      }
+      pendingSession = null;
+      pair();
+    };
+    wc.on("session_delete", onStoredSessionDeleted);
+    cleanups.push(() => wc.off("session_delete", onStoredSessionDeleted));
     dispatch({ type: "transportChosen", transport: "walletconnect" });
     const stored = newestStored(wc);
     if (stored) {
