@@ -1,5 +1,5 @@
 import type { Job, JobLookup, JobStatus } from "./gnus/schema";
-import { shorten } from "../sub-components/wallet/AddressChip";
+import { shorten } from "./shorten";
 
 export interface StatusInfo {
   label: string;

@@ -1,10 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { copyText } from "../../lib/copyText";
+import { shorten } from "../../lib/shorten";
 
 const FEEDBACK_MS = 2000;
-
-// 0x + the first 4 and last 4 hex digits.
-export const shorten = (address: string): string => `${address.slice(0, 6)}...${address.slice(-4)}`;
 
 type Result = "idle" | "copied" | "failed";
 
