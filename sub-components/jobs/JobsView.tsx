@@ -166,31 +166,31 @@ const JobsBody: React.FC = () => {
         <p role="status">No loaded job matches.</p>
       ) : (
         <div className="table-responsive table-panel">
-          <table className="table align-middle">
+          <table className="table align-middle jobs-table" role="table">
             <caption className="visually-hidden">Your jobs, newest first</caption>
-            <thead>
-              <tr>
-                <th scope="col">Status</th>
-                <th scope="col">Submitted</th>
-                <th scope="col">Cost</th>
-                <th scope="col">From</th>
-                <th scope="col">Job</th>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader">Submitted</th>
+                <th scope="col" role="columnheader">Cost</th>
+                <th scope="col" role="columnheader">From</th>
+                <th scope="col" role="columnheader">Job</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {shown.map((job) => (
-                <tr key={job.burnTxHash}>
-                  <td>
+                <tr key={job.burnTxHash} role="row">
+                  <td role="cell">
                     <JobStatusBadge status={job.status} explain={isMarked(job.status)} />
                   </td>
-                  <td>
+                  <td role="cell">
                     <time dateTime={job.submittedAt}>{when.format(new Date(job.submittedAt))}</time>
                   </td>
-                  <td data-label="Cost">
+                  <td role="cell" data-label="Cost">
                     <Amount value={job.cost} decimals={unit.decimals} symbol={unit.symbol} />
                   </td>
-                  <td data-label="From">{job.origin}</td>
-                  <td data-label="Job">
+                  <td role="cell" data-label="From">{job.origin}</td>
+                  <td role="cell" data-label="Job">
                     <Link
                       href={`/jobs/detail?hash=${job.burnTxHash}`}
                       ref={(element) => {

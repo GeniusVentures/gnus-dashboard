@@ -79,46 +79,58 @@ const EarningsBody: React.FC = () => {
           </div>
         </div>
       </div>
-      <dl className="row earnings-tiles">
+      <dl className="earnings-tiles">
         <div className="earn-tile">
-          <span className="tile-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 19h16M5 15l4-5 4 3 6-7" />
-            </svg>
-          </span>
-          <dt className="col-sm-4">Node account balance (SGNUS)</dt>
-          <dd className="col-sm-8">
-            <Amount value={data.balance} decimals={unit.decimals} symbol={unit.symbol} />
-            <div className="small">Held by the node account on the SuperGenius network, not by the wallet that pays.</div>
+          <dt className="tile-heading">
+            <span className="tile-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 19h16M5 15l4-5 4 3 6-7" />
+              </svg>
+            </span>
+            <span className="tile-caption">Node account balance (SGNUS)</span>
+          </dt>
+          <dd>
+            <span className="tile-value">
+              <Amount value={data.balance} decimals={unit.decimals} symbol={unit.symbol} />
+            </span>
+            <span className="tile-note">Held by the node account on the SuperGenius network, not by the wallet that pays.</span>
           </dd>
         </div>
         <div className="earn-tile">
-          <span className="tile-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="4" y="4" width="16" height="16" rx="2" />
-              <path d="M9 9h6v6H9z" />
-            </svg>
-          </span>
-          <dt className="col-sm-4">Jobs processed</dt>
-          <dd className="col-sm-8">
-            <Amount value={data.processing.jobsProcessed} decimals={0} />
+          <dt className="tile-heading">
+            <span className="tile-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="2" />
+                <path d="M9 9h6v6H9z" />
+              </svg>
+            </span>
+            <span className="tile-caption">Jobs processed</span>
+          </dt>
+          <dd>
+            <span className="tile-value">
+              <Amount value={data.processing.jobsProcessed} decimals={0} />
+            </span>
             {data.processing.jobsProcessed === null ? (
-              <div className="small">The network doesn&apos;t report processed jobs per account yet.</div>
+              <span className="tile-note">The network doesn&apos;t report processed jobs per account yet.</span>
             ) : null}
           </dd>
         </div>
         <div className="earn-tile">
-          <span className="tile-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="8" />
-              <path d="M12 8v4l3 2" />
-            </svg>
-          </span>
-          <dt className="col-sm-4">Earned in total</dt>
-          <dd className="col-sm-8">
-            <Amount value={data.earned.total} decimals={unit.decimals} symbol={unit.symbol} />
+          <dt className="tile-heading">
+            <span className="tile-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 8v4l3 2" />
+              </svg>
+            </span>
+            <span className="tile-caption">Earned in total</span>
+          </dt>
+          <dd>
+            <span className="tile-value">
+              <Amount value={data.earned.total} decimals={unit.decimals} symbol={unit.symbol} />
+            </span>
             {data.earned.total === null ? (
-              <div className="small">The network doesn&apos;t report earnings per account yet.</div>
+              <span className="tile-note">The network doesn&apos;t report earnings per account yet.</span>
             ) : null}
           </dd>
         </div>
@@ -149,25 +161,25 @@ const EarningsBody: React.FC = () => {
         </div>
       ) : (
         <div className="table-responsive table-panel">
-          <table className="table">
+          <table className="table" role="table">
             <caption className="visually-hidden">Earnings history</caption>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Job id</th>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Date</th>
+                <th scope="col" role="columnheader">Amount</th>
+                <th scope="col" role="columnheader">Job id</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {history.map((row, index) => (
-                <tr key={`${row.at}:${row.jobId}:${index}`}>
-                  <td>
+                <tr key={`${row.at}:${row.jobId}:${index}`} role="row">
+                  <td role="cell">
                     <time dateTime={row.at}>{stamp.format(new Date(row.at))}</time>
                   </td>
-                  <td data-label="Amount">
+                  <td role="cell" data-label="Amount">
                     <Amount value={row.amount} decimals={unit.decimals} symbol={unit.symbol} />
                   </td>
-                  <td data-label="Job id">{row.jobId}</td>
+                  <td role="cell" data-label="Job id">{row.jobId}</td>
                 </tr>
               ))}
             </tbody>

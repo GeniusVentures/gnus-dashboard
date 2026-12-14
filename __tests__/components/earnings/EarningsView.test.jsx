@@ -43,7 +43,7 @@ describe("EarningsView", () => {
     expect(screen.getByText("The network doesn't report processed jobs per account yet.")).toBeInTheDocument();
     expect(screen.getByText("The network doesn't report earnings per account yet.")).toBeInTheDocument();
     expect(screen.getByText("History not available yet")).toBeInTheDocument();
-    const processed = screen.getByText("Jobs processed").nextElementSibling;
+    const processed = screen.getByText("Jobs processed").closest("dt").nextElementSibling;
     expect(processed).not.toHaveTextContent(/^0$/);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
@@ -52,7 +52,7 @@ describe("EarningsView", () => {
   it("populated: counts, earned total and a history row whose job id is text, not a link", async () => {
     const { container } = renderWithSession(<EarningsView />, { profile: "populated" });
     expect(await screen.findByText("42")).toBeInTheDocument();
-    expect(screen.getByText("Earned in total").nextElementSibling).toHaveTextContent("7 GNUS");
+    expect(screen.getByText("Earned in total").closest("dt").nextElementSibling).toHaveTextContent("7 GNUS");
     const table = screen.getByRole("table");
     const row = within(table).getAllByRole("row")[1];
     expect(within(row).getByText("1 GNUS")).toBeInTheDocument();

@@ -194,11 +194,14 @@ h2 {
   box-shadow: none;
 }
 
-// A table and its panel: the wrapper is the card, rows are hairlines.
+// A table and its panel: the wrapper is the card, rows are hairlines. The
+// sub-pixel row heights can round one pixel over the box; clipping that
+// keeps the panel free of a phantom vertical scrollbar.
 .table-panel {
   border: 1px solid var(--gnus-border);
   border-radius: 1.125rem;
   background-color: var(--gnus-surface);
+  overflow-y: hidden;
 }
 
 .table-panel .table {
@@ -229,6 +232,20 @@ h2 {
   // Long origins (full URLs) wrap instead of pushing the table past the panel.
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+// Desktop tables: the Status column shrinks to its pill so the cost and date
+// columns keep their content on one line and never wrap.
+@media (min-width: 768px) {
+  .jobs-table > thead > tr > th:nth-child(1),
+  .jobs-table > tbody > tr > td:nth-child(1) {
+    width: 1%;
+  }
+
+  .jobs-table > tbody > tr > td:nth-child(2),
+  .jobs-table > tbody > tr > td:nth-child(3) {
+    white-space: nowrap;
+  }
 }
 
 // Code blocks and the result <pre>: near-black inset inside the surface.
@@ -285,6 +302,36 @@ textarea.form-control {
   padding: 1rem;
   font-size: 0.75rem;
   line-height: 1.7;
+}
+
+// A file input is not a pill-shaped text field: only its button shows, and
+// the button is the same secondary pill as "Load example" beside it.
+input.form-control[type="file"] {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  padding: 0;
+}
+
+input.form-control[type="file"]::file-selector-button {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid var(--gnus-border);
+  border-radius: 999px;
+  background-color: var(--gnus-surface);
+  color: var(--gnus-muted);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  margin: 0 0.75rem 0 0;
+}
+
+input.form-control[type="file"]::file-selector-button:hover {
+  background-color: var(--gnus-surface-hover);
+  border-color: var(--gnus-border-strong);
+  color: var(--gnus-text);
 }
 
 form[role="search"] > div {
@@ -399,7 +446,9 @@ form[role="search"] > div {
 
 // ---------------------------------------------------------------------------
 // Header: solid page-coloured bar, brand + nav on row one, the wallet
-// identity on a thin raised strip under it (inside the Menu on phones).
+// identity on a thin raised strip under it. The strip is a sibling of the
+// collapse: always on screen from 768px up, part of the open Menu below that.
+// The theme's own .nav-link rule carries !important mint, so these do too.
 // ---------------------------------------------------------------------------
 
 .site-header {
@@ -415,6 +464,9 @@ form[role="search"] > div {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  // The navbar's own padding sets the band; the brand adds none of its own
+  // until the desktop strip layout (padding-left aligns to the 1140 column).
+  padding: 0;
   --fc-navbar-brand-margin-end: 0;
 }
 
@@ -475,17 +527,32 @@ form[role="search"] > div {
   .site-nav .nav-link {
     padding: 0.75rem 0;
     font-size: 0.9375rem;
-    color: var(--gnus-muted);
+    color: var(--gnus-muted) !important;
+  }
+
+  .site-nav .nav-link:hover,
+  .site-nav .nav-link:focus-visible {
+    color: #fff !important;
   }
 
   .site-nav .nav-link.active {
-    color: #fff;
+    color: #fff !important;
   }
+}
 
+// Below 768px the identity only exists while the menu is open; the collapse
+// is its previous sibling, so .show ~ .site-identity carries it.
+@media (max-width: 767.98px) {
   .site-identity {
+    display: none;
     margin-top: 0.875rem;
     padding-top: 0.875rem;
     border-top: 1px solid var(--gnus-border);
+  }
+
+  .site-navbar .navbar-collapse.show ~ .site-identity,
+  .site-navbar .navbar-collapse.collapsing ~ .site-identity {
+    display: block;
   }
 
   .site-identity > div {
@@ -495,14 +562,40 @@ form[role="search"] > div {
   }
 }
 
-// Desktop: brand left, nav right; the identity is a full-bleed raised strip.
-// 34.125rem = half the 1140px column minus its 24px gutter: the brand lines
-// up with the container's content edge at any viewport.
+// From 768px the identity is always visible as a thin full-width raised
+// strip under the nav row (the menu may still be a drawer above it). The
+// negative margins cancel the navbar's gap and padding so it sits flush.
+@media (min-width: 768px) and (max-width: 1276.98px) {
+  .site-identity {
+    flex-basis: 100%;
+    margin: -0.75rem -1.25rem -0.625rem;
+    padding: 0.5rem 1.25rem;
+    background-color: var(--gnus-raised);
+    border-top: 1px solid var(--gnus-border);
+  }
+
+  .site-identity > div {
+    justify-content: flex-end;
+    gap: 1rem;
+  }
+}
+
+// Desktop: brand left, nav right, the identity a full-bleed raised bar with
+// its content on the 1140px centred column. 34.125rem = half the 1140px
+// column minus its 24px gutter, so the content lines up with the container's
+// content edge at any viewport.
 @media (min-width: 1277px) {
   .site-navbar {
     flex-wrap: wrap;
-    padding-block: 1.1875rem;
-    padding-inline: max(1.5rem, calc(50% - 34.125rem));
+    padding: 0;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  // .navbar .navbar-brand (specificity 0,2,0) pins its own padding; match it.
+  .site-navbar .site-brand {
+    padding: 1.1875rem 0;
+    padding-left: max(1.5rem, calc(50% - 34.125rem));
   }
 
   // Bootstrap's own !important flex needs the same to dissolve into rows.
@@ -513,28 +606,29 @@ form[role="search"] > div {
   .site-nav {
     margin-left: auto;
     flex-direction: row;
+    align-items: center;
     gap: 2rem;
+    padding-right: max(1.5rem, calc(50% - 34.125rem));
   }
 
   .site-nav .nav-link {
     padding: 0.625rem 0;
     font-size: 0.90625rem;
     font-weight: 500;
-    color: var(--gnus-muted);
+    color: var(--gnus-muted) !important;
   }
 
   .site-nav .nav-link:hover,
   .site-nav .nav-link:focus-visible {
-    color: #fff;
+    color: #fff !important;
   }
 
   .site-nav .nav-link.active {
-    color: #fff;
+    color: #fff !important;
   }
 
   .site-identity {
     flex-basis: 100%;
-    margin-inline: calc(-1 * max(1.5rem, calc(50% - 34.125rem)));
     padding: 0.5rem max(1.5rem, calc(50% - 34.125rem));
     background-color: var(--gnus-raised);
     border-top: 1px solid var(--gnus-border);
@@ -689,6 +783,7 @@ main section.container {
 // Content column for form pages; a 1300px textarea reads like a bug.
 .page-column {
   max-width: 49rem;
+  margin-inline: auto;
 }
 
 // ---------------------------------------------------------------------------
@@ -833,7 +928,6 @@ dl.earnings-tiles {
 }
 
 .earn-tile {
-  order: 0;
   border: 1px solid var(--gnus-border);
   border-radius: 1.125rem;
   background-color: var(--gnus-surface);
@@ -843,31 +937,40 @@ dl.earnings-tiles {
   align-items: flex-start;
 }
 
+// The dt/dd boxes dissolve so icon, value, label and note order themselves
+// the way the mockup draws a tile: icon, value, label, note. The dl's own
+// term/description semantics come from the DOM, not the boxes.
+.earn-tile dt,
+.earn-tile dd {
+  display: contents;
+}
+
 .earn-tile .tile-icon {
   order: 0;
 }
 
-.earn-tile dd {
+.earn-tile .tile-value {
   order: 1;
-  margin: 1rem 0 0;
+  margin-top: 1rem;
   font-family: "Space Grotesk", "Inter", sans-serif;
   font-weight: 600;
   font-size: 1.625rem;
   color: #fff;
 }
 
-.earn-tile dt {
+.earn-tile .tile-caption {
   order: 2;
+  margin-top: 0.25rem;
   font-family: "Space Grotesk", "Inter", sans-serif;
   font-size: 0.71875rem;
   font-weight: 700;
   letter-spacing: 1.6px;
   text-transform: uppercase;
   color: var(--gnus-muted);
-  margin-top: 0.25rem;
 }
 
-.earn-tile dd .small {
+.earn-tile .tile-note {
+  order: 3;
   margin-top: 0.625rem;
   font-family: "Inter", system-ui, sans-serif;
   font-size: 0.78125rem;
@@ -952,6 +1055,16 @@ dl.earnings-tiles {
   background-image: radial-gradient(60% 55% at 50% 0%, rgba(54, 237, 181, 0.14), rgba(54, 237, 181, 0) 70%);
 }
 
+// On a phone the fluid container gives the panel no side margins of its own;
+// width: 100% from .container would push it past the viewport.
+@media (max-width: 649.98px) {
+  .gate-screen {
+    width: auto;
+    margin-top: 1.5rem;
+    margin-inline: calc(var(--fc-gutter-x, 1.5rem) * 0.5);
+  }
+}
+
 .gate-screen h1 {
   font-size: 2rem;
 }
@@ -1019,13 +1132,15 @@ section.text-center.py-5 .display-4 + .fs-4 {
 }
 
 // Below 768px the jobs and history tables turn into stacked cards. The
-// table semantics stay; labels come from data-label on each cell.
+// table semantics stay (role attrs in the markup); labels come from
+// data-label on each cell. The card head is a wrapping flex row so the date
+// drops to its own line on a phone too narrow for pill + date together.
 @media (max-width: 767.98px) {
   .table-panel {
     border: 0;
     border-radius: 0;
     background-color: transparent;
-    overflow-x: visible;
+    overflow: visible;
   }
 
   .table-panel .table,
@@ -1050,13 +1165,13 @@ section.text-center.py-5 .display-4 + .fs-4 {
   }
 
   .table-panel tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     border: 1px solid var(--gnus-border);
     border-radius: 1.125rem;
     background-color: var(--gnus-surface);
     padding: 1rem 1.125rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 0.75rem;
   }
 
   .table-panel tbody tr + tr {
@@ -1064,22 +1179,21 @@ section.text-center.py-5 .display-4 + .fs-4 {
   }
 
   .table-panel td:nth-child(1) {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   .table-panel td:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
+    margin-left: auto;
     text-align: right;
     color: var(--gnus-muted);
     font-size: 0.78125rem;
-    align-self: center;
   }
 
   .table-panel td:nth-child(n + 3) {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;

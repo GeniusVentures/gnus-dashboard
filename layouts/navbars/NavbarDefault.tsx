@@ -10,7 +10,7 @@ const NavbarDefault: React.FC = () => {
   return (
     <header className="site-header border-bottom">
       <Navbar expand="lg" collapseOnSelect className="site-navbar">
-        <Navbar.Brand as={Link} href="/" className="site-brand py-0">
+        <Navbar.Brand as={Link} href="/" className="site-brand" aria-label="GNUS Dashboard">
           <Image alt="GNUS" width="157" height="34" src="images/logo/gnus-logo.png" />
           <span className="site-brand-tag">Dashboard</span>
         </Navbar.Brand>
@@ -28,10 +28,12 @@ const NavbarDefault: React.FC = () => {
               </Nav.Link>
             ))}
           </Nav>
-          <div className="site-identity">
-            <IdentityHeader />
-          </div>
         </Navbar.Collapse>
+        {/* Outside the collapse: from 768px up it is the always-visible sub-bar,
+            on phones it only shows while the menu is open (.site-identity CSS). */}
+        <div className="site-identity">
+          <IdentityHeader />
+        </div>
       </Navbar>
     </header>
   );
