@@ -43,7 +43,7 @@ describe("a submit whose reply never reaches the page", () => {
   test("the page gives up at 900 s, asks by key, and a later retry finds the one burn", async () => {
     const { relay, user } = await pairedSubmit({ profile: "zombie", mockProfile: "manualConfirm" });
     expect(screen.getByRole("heading", { name: "Confirm in your wallet" })).toBeInTheDocument();
-    expect(screen.getByText(/Open GeniusWallet where you scanned the code\./)).toBeInTheDocument();
+    expect(screen.getByText(/Open the GeniusWallet you paired\./)).toBeInTheDocument();
     await tick(899_000);
     expect(screen.getByRole("heading", { name: "Confirm in your wallet" })).toBeInTheDocument();
     await tick(1_000);
@@ -84,13 +84,13 @@ describe("the connect and confirm words", () => {
     await tick(3000);
     act(() => relay.controls.approvePending());
     await settle();
-    expect(screen.getByText(/Open GeniusWallet where you scanned the code\./)).toBeInTheDocument();
+    expect(screen.getByText(/Open the GeniusWallet you paired\./)).toBeInTheDocument();
   });
 
   test("the injected path has no such line", async () => {
     renderWithSubmit(<WalletGate>ready</WalletGate>, { profile: "connectPrompt" });
     await tick(0);
     expect(screen.getByRole("heading", { name: "Confirm in your wallet" })).toBeInTheDocument();
-    expect(screen.queryByText(/where you scanned the code/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/the GeniusWallet you paired/)).not.toBeInTheDocument();
   });
 });

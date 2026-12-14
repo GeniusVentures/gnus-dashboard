@@ -57,7 +57,7 @@ const PairPanel: React.FC<Props> = ({ uri, declined, onTryAgain }) => {
       <h1 className="display-6" id="pair-heading">
         Connect GeniusWallet
       </h1>
-      <p className="fs-5">Scan this code with GeniusWallet, or copy the link into GeniusWallet.</p>
+      <p className="fs-5">Copy the link, then in GeniusWallet open WalletConnect, choose “Enter URI Manually” and paste it.</p>
       <p>
         <span className="pair-qr d-inline-block">
           <QRCodeSVG

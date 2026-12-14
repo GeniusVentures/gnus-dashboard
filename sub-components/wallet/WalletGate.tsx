@@ -30,7 +30,7 @@ function screenFor(state: SessionState): Screen | null {
       return {
         heading: "Confirm in your wallet",
         body: `GeniusWallet is asking whether this site may connect. Approve it there to continue.${
-          state.transport === "walletconnect" ? " Open GeniusWallet where you scanned the code." : ""
+          state.transport === "walletconnect" ? " Open the GeniusWallet you paired." : ""
         }`,
         spinner: true,
       };

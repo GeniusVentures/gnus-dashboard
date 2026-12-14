@@ -38,6 +38,9 @@ describe("pairing screen", () => {
   test("shows an SVG code, copies the link, and still copies when the Clipboard API is missing", async () => {
     const { relay, container } = await pairing();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    expect(
+      screen.getByText(/Copy the link, then in GeniusWallet open WalletConnect, choose “Enter URI Manually” and paste it\./),
+    ).toBeInTheDocument();
     expect(container.querySelector("svg[aria-label='WalletConnect pairing code']")).not.toBeNull();
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
