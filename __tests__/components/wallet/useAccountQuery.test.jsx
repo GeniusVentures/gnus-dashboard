@@ -1,8 +1,8 @@
 import React from "react";
 import { act, screen } from "@testing-library/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { GnusError } from "../../../lib/gnus/errors";
-import { useAccountQuery } from "../../../sub-components/wallet/useAccountQuery";
+import { GnusContractMismatchError, GnusError } from "../../../lib/gnus/errors";
+import { useAccountInfiniteQuery, useAccountQuery } from "../../../sub-components/wallet/useAccountQuery";
 import { useSession } from "../../../sub-components/wallet/SessionProvider";
 import { renderWithSession } from "../../mocks/session";
 
@@ -17,7 +17,11 @@ function setup(options) {
   const Probe = () => {
     cache = useQueryClient().getQueryCache();
     const { state } = useSession();
-    const query = useAccountQuery("probe", () => new Promise((resolve, reject) => reads.push({ resolve, reject })));
+    const query = useAccountQuery(
+      "probe",
+      { method: "gnus_getEarnings", accountsOf: () => null },
+      () => new Promise((resolve, reject) => reads.push({ resolve, reject })),
+    );
     return (
       <div>
         <p>phase:{state.phase}</p>
@@ -92,5 +96,71 @@ describe("useAccountQuery", () => {
     await act(async () => failing.reads[0].reject(new GnusError(-32603)));
     expect(screen.getByText("phase:ready")).toBeInTheDocument();
     expect(await screen.findByText("error:internal")).toBeInTheDocument();
+  });
+});
+
+describe("the reply's account check inside the hook", () => {
+  const OTHER = "0x" + "c3".repeat(64);
+  const mismatch = (error) => ({
+    kind: error instanceof GnusError ? error.kind : "none",
+    method: error instanceof GnusContractMismatchError ? error.method : "none",
+  });
+
+  function checked() {
+    const reads = [];
+    const Probe = () => {
+      const query = useAccountQuery(
+        "earnings",
+        { method: "gnus_getEarnings", accountsOf: (reply) => reply?.sdkAddress ?? null },
+        () => new Promise((resolve, reject) => reads.push({ resolve, reject })),
+      );
+      return (
+        <div>
+          <p>error:{mismatch(query.error).kind}</p>
+          <p>method:{mismatch(query.error).method}</p>
+        </div>
+      );
+    };
+    return { ...renderWithSession(<Probe />), reads };
+  }
+
+  test("a reply naming another node account fails the query as a contract mismatch on its method", async () => {
+    const { reads } = checked();
+    await act(async () => {});
+    await act(async () => reads[0].resolve({ sdkAddress: OTHER }));
+    expect(await screen.findByText("error:contractMismatch")).toBeInTheDocument();
+    expect(screen.getByText("method:gnus_getEarnings")).toBeInTheDocument();
+  });
+
+  test("a reply naming the current node account, or no account, passes", async () => {
+    const first = checked();
+    await act(async () => {});
+    await act(async () => first.reads[0].resolve({ sdkAddress: SDK_A }));
+    await flush();
+    expect(screen.getByText("error:none")).toBeInTheDocument();
+    first.unmount();
+
+    const second = checked();
+    await act(async () => {});
+    await act(async () => second.reads[0].resolve({ sdkAddress: null }));
+    await flush();
+    expect(screen.getByText("error:none")).toBeInTheDocument();
+  });
+
+  test("an infinite query checks every page the same way", async () => {
+    const reads = [];
+    const Probe = () => {
+      const query = useAccountInfiniteQuery(
+        "jobs",
+        { method: "gnus_listJobs", accountsOf: (page) => page.jobs.map((job) => job.sdkAddress) },
+        () => new Promise((resolve, reject) => reads.push({ resolve, reject })),
+        (last) => last.nextCursor,
+      );
+      return <p>error:{mismatch(query.error).kind}</p>;
+    };
+    renderWithSession(<Probe />);
+    await act(async () => {});
+    await act(async () => reads[0].resolve({ jobs: [{ sdkAddress: OTHER }], nextCursor: null }));
+    expect(await screen.findByText("error:contractMismatch")).toBeInTheDocument();
   });
 });

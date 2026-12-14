@@ -1,6 +1,8 @@
 import React from "react";
 import Head from "next/head";
-import { GnusContractMismatchError, GnusError } from "../../lib/gnus/errors";
+import { GnusError } from "../../lib/gnus/errors";
+import { METHODS } from "../../lib/gnus/schema";
+import type { Earnings } from "../../lib/gnus/schema";
 import Amount from "../shared/Amount";
 import { useSession } from "../wallet/SessionProvider";
 import { useAccountQuery } from "../wallet/useAccountQuery";
@@ -21,14 +23,8 @@ const EarningsBody: React.FC = () => {
   const accounts = state.accounts;
   const query = useAccountQuery(
     "earnings",
-    async (client) => {
-      const earnings = await client.getEarnings({});
-      // The wallet answers for the current node account only; another account's figures mean the contract is broken.
-      if (accounts && earnings.sdkAddress !== accounts.node.sdkAddress) {
-        throw new GnusContractMismatchError("gnus_getEarnings", accounts.version);
-      }
-      return earnings;
-    },
+    { method: METHODS.getEarnings, accountsOf: (earnings: Earnings) => earnings.sdkAddress },
+    async (client) => client.getEarnings({}),
     { refetchOnWindowFocus: true },
   );
   const unit = accounts?.unit;

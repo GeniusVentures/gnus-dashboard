@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { GnusContractMismatchError, GnusError } from "../../lib/gnus/errors";
+import { GnusError } from "../../lib/gnus/errors";
+import { METHODS } from "../../lib/gnus/schema";
 import type { Job, JobList } from "../../lib/gnus/schema";
 import { isFinal, isMarked, matchesSearch, searchTarget, shortJobId } from "../../lib/jobs";
 import Amount from "../shared/Amount";
@@ -46,14 +47,9 @@ const JobsBody: React.FC = () => {
   useJobUpdates();
   const query = useAccountInfiniteQuery(
     "jobs",
-    async (client, cursor): Promise<JobList> => {
-      const page = await client.listJobs(cursor === undefined ? { limit: PAGE_SIZE } : { limit: PAGE_SIZE, cursor });
-      // The wallet lists only the current node account's jobs; a row for another account means the contract is broken.
-      if (accounts && page.jobs.some((job) => job.sdkAddress !== accounts.node.sdkAddress)) {
-        throw new GnusContractMismatchError("gnus_listJobs", accounts.version);
-      }
-      return page;
-    },
+    { method: METHODS.listJobs, accountsOf: (page: JobList) => page.jobs.map((job) => job.sdkAddress) },
+    async (client, cursor): Promise<JobList> =>
+      client.listJobs(cursor === undefined ? { limit: PAGE_SIZE } : { limit: PAGE_SIZE, cursor }),
     (last) => last.nextCursor,
     { refetchOnWindowFocus: true, refetchInterval: poll },
   );
