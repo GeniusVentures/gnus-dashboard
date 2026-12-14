@@ -10,7 +10,7 @@ const NOT_FOUND_TEXT = "Page not found";
 const header = (res, name) => res.headers.get(name);
 
 /** What is wrong with the headers of one HTML response, as plain sentences. */
-function headerProblems(label, res, enforced) {
+function headerProblems(label, res, enforced, { allowNoStore = false } = {}) {
   const problems = [];
   const other = cspName(!enforced);
   if (header(res, other) !== null) {
@@ -23,8 +23,11 @@ function headerProblems(label, res, enforced) {
     }
   }
   const cache = header(res, "cache-control") ?? "";
-  if (/immutable/i.test(cache) || !/no-cache|max-age=0/i.test(cache)) {
-    problems.push(`${label}: HTML Cache-Control is "${cache}", expected no-cache or max-age=0 and never immutable`);
+  // Pages answers a missing page with no-store; that is stricter than no-cache, so the 404 may carry it.
+  const revalidate = allowNoStore ? /no-cache|max-age=0|no-store/i : /no-cache|max-age=0/i;
+  if (/immutable/i.test(cache) || !revalidate.test(cache)) {
+    const expected = allowNoStore ? "no-cache, no-store or max-age=0" : "no-cache or max-age=0";
+    problems.push(`${label}: HTML Cache-Control is "${cache}", expected ${expected} and never immutable`);
   }
   return problems;
 }
@@ -56,7 +59,7 @@ async function checkDeploy(base, { enforced = CSP_ENFORCED, fetchImpl = fetch } 
     if (!missingText.includes(NOT_FOUND_TEXT)) {
       problems.push(`/no-such-page: the body is not the 404 page ("${NOT_FOUND_TEXT}" is missing)`);
     }
-    problems.push(...headerProblems("/no-such-page", missing, enforced));
+    problems.push(...headerProblems("/no-such-page", missing, enforced, { allowNoStore: true }));
   }
   const asset = /\/_next\/static\/[^"'\s]+\.(?:js|css)/.exec(home)?.[0];
   if (!asset) {

@@ -44,12 +44,15 @@ function host(bend = {}) {
     } else if (!ROUTES.includes(pathname) || (pathname === "/jobs" && bend.jobs404)) {
       status = 404;
       body = bend.wrong404 ? PAGE : NOT_FOUND;
+      if (bend.cache404) {
+        headers = headers.filter(([name]) => name !== "Cache-Control").concat([["Cache-Control", bend.cache404]]);
+      }
     }
     if (bend.noPolicy) {
       headers = headers.filter(([name]) => !name.startsWith("Content-Security-Policy"));
     }
-    if (bend.immutableHtml && type.startsWith("text/html")) {
-      headers = headers.filter(([name]) => name !== "Cache-Control").concat([["Cache-Control", "public, immutable"]]);
+    if (bend.routeCache && status === 200 && type.startsWith("text/html")) {
+      headers = headers.filter(([name]) => name !== "Cache-Control").concat([["Cache-Control", bend.routeCache]]);
     }
     res.writeHead(status, { ...Object.fromEntries(headers), "Content-Type": type });
     res.end(body);
@@ -86,8 +89,23 @@ describe("check-deploy", () => {
   });
 
   test("HTML marked immutable is named", async () => {
-    const problems = await problemsFor({ immutableHtml: true });
+    const problems = await problemsFor({ routeCache: "public, immutable" });
     expect(problems.some((p) => p.includes("/jobs: HTML Cache-Control"))).toBe(true);
+  });
+
+  test("a 404 answered with no-store passes", async () => {
+    expect(await problemsFor({ cache404: "no-store" })).toEqual([]);
+  });
+
+  test("a served page answered with no-store is still named", async () => {
+    const problems = await problemsFor({ routeCache: "no-store" });
+    expect(problems.some((p) => p.includes("/jobs: HTML Cache-Control"))).toBe(true);
+    expect(problems.some((p) => p.startsWith("/no-such-page"))).toBe(false);
+  });
+
+  test("a 404 answered with immutable is still named", async () => {
+    const problems = await problemsFor({ cache404: "public, max-age=31536000, immutable" });
+    expect(problems.some((p) => p.includes("/no-such-page: HTML Cache-Control"))).toBe(true);
   });
 
   test("a static file that is not immutable is named", async () => {
