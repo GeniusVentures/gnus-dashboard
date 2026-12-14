@@ -3,8 +3,21 @@ import { EVENTS, METHODS } from "../schema";
 import type { Listener, RequestArgs, Transport } from "./types";
 
 export const WC_CHAIN = "eip155:80002";
+/** Every gnus method and event there is; the proposal offers them all so a current wallet can approve them. */
 export const WC_METHODS: readonly string[] = Object.values(METHODS);
 export const WC_EVENTS: readonly string[] = [EVENTS.accountsChanged, EVENTS.networkChanged, EVENTS.jobUpdated];
+
+// What a session must give this page today, named one by one and never derived from METHODS or EVENTS: a wallet that
+// lacks a method added later is missing something optional, not too old, so its stored session survives.
+const REQUIRED_METHODS: readonly string[] = [
+  "gnus_getAccounts",
+  "gnus_estimate",
+  "gnus_submitJob",
+  "gnus_listJobs",
+  "gnus_getJob",
+  "gnus_getEarnings",
+];
+const REQUIRED_EVENTS: readonly string[] = ["gnus_accountsChanged", "gnus_networkChanged", "gnus_jobUpdated"];
 
 export interface WcNamespace {
   chains?: string[];
@@ -72,17 +85,19 @@ export type WalletConnectLoader = () => Promise<WalletConnectModule>;
 
 export type SessionKind = "ok" | "notGenius" | "oldGenius";
 
-/** What the wallet approved: every gnus method and event on the Amoy chain, some of them, or none. */
+/** What the wallet approved: the methods and events this page needs on the Amoy chain, some of them, or none. */
 export function classifyNamespaces(session: WcSession): SessionKind {
   const namespace = session.namespaces.eip155;
-  const methods = namespace ? WC_METHODS.filter((method) => namespace.methods.includes(method)) : [];
-  if (!namespace || methods.length === 0) {
+  const gnus = namespace ? WC_METHODS.filter((method) => namespace.methods.includes(method)) : [];
+  if (!namespace || gnus.length === 0) {
     return "notGenius";
   }
   const onChain =
     namespace.chains?.includes(WC_CHAIN) === true || namespace.accounts.some((a) => a.startsWith(`${WC_CHAIN}:`));
   const complete =
-    methods.length === WC_METHODS.length && WC_EVENTS.every((event) => namespace.events.includes(event)) && onChain;
+    REQUIRED_METHODS.every((method) => namespace.methods.includes(method)) &&
+    REQUIRED_EVENTS.every((event) => namespace.events.includes(event)) &&
+    onChain;
   return complete ? "ok" : "oldGenius";
 }
 
