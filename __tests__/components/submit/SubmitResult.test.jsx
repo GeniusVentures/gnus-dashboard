@@ -190,6 +190,19 @@ describe("outcome screens", () => {
     expect(await axe(view.container)).toHaveNoViolations();
   });
 
+  it("outcome unknown without the wallet's unit leaves the cost line out instead of guessing one", async () => {
+    const view = await submitOn({ profile: "submissionOutcomeUnknown" });
+    await heading("Payment status unknown");
+    expect(screen.getByText("3 GNUS")).toBeInTheDocument();
+    expect(view.store.getState().accounts).not.toBeNull();
+    act(() => view.provider.controls.disconnect());
+    expect(view.store.getState().accounts).toBeNull();
+    expect(await heading("Payment status unknown")).toBeInTheDocument();
+    expect(screen.queryByText("Cost", { selector: "dt" })).not.toBeInTheDocument();
+    expect(screen.queryByText("3 GNUS")).not.toBeInTheDocument();
+    expect(screen.getByText("Paying wallet", { selector: "dt" })).toBeInTheDocument();
+  });
+
   describe("after an unreadable reply the page asks the wallet", () => {
     function garbled(provider) {
       const request = provider.request;

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { explorerTxUrl } from "../../lib/explorer";
 import type { SubmissionOutcome } from "../../lib/gnus/errors";
+import type { Accounts } from "../../lib/gnus/schema";
 import type { Outcome } from "../../lib/submit/outcome";
 import Amount from "../shared/Amount";
 import ExternalLink from "../shared/ExternalLink";
@@ -64,20 +65,20 @@ const BurnHash: React.FC<{ hash: string; chainId: number | null }> = ({ hash, ch
   );
 };
 
-const Details: React.FC<{ details: SubmissionOutcome; decimals: number; symbol: string; chainId: number | null }> = ({
+const Details: React.FC<{ details: SubmissionOutcome; unit: Accounts["unit"] | null; chainId: number | null }> = ({
   details,
-  decimals,
-  symbol,
+  unit,
   chainId,
 }) => (
   <>
     {details.burnTxHash ? <BurnHash hash={details.burnTxHash} chainId={chainId} /> : null}
     <dl className="row mb-3">
-      {details.cost ? (
+      {/* No unit from the wallet, no amount: a guessed decimals or symbol would price the payment wrong. */}
+      {unit && details.cost ? (
         <>
           <dt className="col-sm-4">Cost</dt>
           <dd className="col-sm-8">
-            <Amount value={details.cost} decimals={decimals} symbol={symbol} />
+            <Amount value={details.cost} decimals={unit.decimals} symbol={unit.symbol} />
           </dd>
         </>
       ) : null}
@@ -118,7 +119,7 @@ const SubmitResult: React.FC = () => {
     return null;
   }
   const screen = screenFor(outcome);
-  const unit = session.accounts?.unit ?? { decimals: 18, symbol: "GNUS" };
+  const unit = session.accounts?.unit ?? null;
   const chainId = draft?.chainId ?? null;
   const hash = "burnTxHash" in outcome ? outcome.burnTxHash : null;
   const canCheck = outcome.kind === "pending" || outcome.kind === "unknown" || outcome.kind === "disconnected";
@@ -136,7 +137,7 @@ const SubmitResult: React.FC = () => {
       </p>
       {outcome.kind === "done" ? <p>Job id: {outcome.jobId ?? "Job id pending"}</p> : null}
       {outcome.kind === "outcomeUnknown" && outcome.details ? (
-        <Details details={outcome.details} decimals={unit.decimals} symbol={unit.symbol} chainId={chainId} />
+        <Details details={outcome.details} unit={unit} chainId={chainId} />
       ) : null}
       {outcome.kind !== "outcomeUnknown" && hash ? <BurnHash hash={hash} chainId={chainId} /> : null}
       {outcome.kind !== "checking" ? (
