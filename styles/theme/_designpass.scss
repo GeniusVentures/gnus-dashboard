@@ -775,17 +775,24 @@ dl.spec-list > dd {
   margin-bottom: 1rem;
 }
 
-// Result CIDs: mint monospace with a quiet pill action beside them.
-.facts-card + * code,
-.result-cids code {
-  font-family: var(--fc-font-monospace);
-  font-size: 0.78125rem;
-  color: var(--gnus-text);
-  word-break: break-all;
+// Result CIDs: each one its own small panel with a pill action beside it.
+.result-cids li {
+  border: 1px solid var(--gnus-border);
+  border-radius: 0.625rem;
+  background-color: var(--gnus-surface);
+  padding: 0.625rem 1.25rem;
 }
 
 .result-cids li + li {
   margin-top: 0.75rem;
+}
+
+.result-cids code,
+.facts-card code {
+  font-family: var(--fc-font-monospace);
+  font-size: 0.78125rem;
+  color: var(--gnus-text);
+  word-break: break-all;
 }
 
 // ---------------------------------------------------------------------------
