@@ -89,4 +89,19 @@ describe("IdentityHeader copy buttons", () => {
     renderWithSession(<IdentityHeader />, { provider: null });
     expect(screen.getByText("Not connected")).toBeInTheDocument();
   });
+
+  test("a chain the explorer knows is named, not numbered: BNB testnet on 97", async () => {
+    const { provider } = renderWithSession(<IdentityHeader />);
+    await screen.findByText("Amoy testnet");
+    act(() => provider.controls.setNetwork({ sdk: "staging", evmChainId: 97 }));
+    expect(await screen.findByText("BNB testnet")).toBeInTheDocument();
+    expect(screen.queryByText("chain 97")).not.toBeInTheDocument();
+  });
+
+  test("a chain nobody knows keeps its number", async () => {
+    const { provider } = renderWithSession(<IdentityHeader />);
+    await screen.findByText("Amoy testnet");
+    act(() => provider.controls.setNetwork({ sdk: "staging", evmChainId: 12345 }));
+    expect(await screen.findByText("chain 12345")).toBeInTheDocument();
+  });
 });
