@@ -45,8 +45,8 @@ describe("runtime wallet states on the mock", () => {
     visit("today");
     header();
     cy.then(() => mock.controls.setNetwork({ sdk: "staging", evmChainId: 97 }));
-    // Chain 97 is not one the dashboard names, so the badge falls back to the number.
-    cy.get("header .chain-name").should("have.text", "chain 97").and("have.attr", "title", "staging");
+    // Chain 97 is named by the dashboard's chain table, so the badge shows its name.
+    cy.get("header .chain-name").should("have.text", "BNB testnet").and("have.attr", "title", "staging");
     cy.contains("Wrong network").should("not.exist");
   });
 
