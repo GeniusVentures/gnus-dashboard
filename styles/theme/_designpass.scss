@@ -589,7 +589,9 @@ form[role="search"] > div {
     flex-wrap: wrap;
     padding: 0;
     gap: 0;
-    align-items: stretch;
+    // Centre, not stretch: the nav (display:contents child) ignores stretch,
+    // so it would hug the top of the brand row instead of sharing its line.
+    align-items: center;
   }
 
   // .navbar .navbar-brand (specificity 0,2,0) pins its own padding; match it.
@@ -1047,7 +1049,7 @@ dl.earnings-tiles {
 
 .gate-screen {
   max-width: 49rem;
-  margin: 0 auto;
+  margin: 1.5rem auto 0;
   padding: 3rem 1.75rem;
   border: 1px solid var(--gnus-border);
   border-radius: 1.125rem;
@@ -1060,7 +1062,6 @@ dl.earnings-tiles {
 @media (max-width: 649.98px) {
   .gate-screen {
     width: auto;
-    margin-top: 1.5rem;
     margin-inline: calc(var(--fc-gutter-x, 1.5rem) * 0.5);
   }
 }
