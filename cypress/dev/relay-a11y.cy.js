@@ -2,13 +2,13 @@
 //   NEXT_PUBLIC_GNUS_MOCK=1 yarn dev
 //   yarn cy:run --config baseUrl=http://127.0.0.1:3000,specPattern=cypress/dev/relay-a11y.cy.js
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-// The design pass made the dashboard dark-only: #0b1324 under any color-scheme
+// The design pass made the dashboard dark-only: #07090a under any color-scheme
 // preference (no prefers-color-scheme media queries exist). Both emulations
 // must render that same page; axe still runs under both preferences so a media
 // query that ever returns is checked too.
 const SCHEMES = [
-  { name: "light", background: "rgb(11, 19, 36)" },
-  { name: "dark", background: "rgb(11, 19, 36)" },
+  { name: "light", background: "rgb(7, 9, 10)" },
+  { name: "dark", background: "rgb(7, 9, 10)" },
 ];
 const SLOW = { timeout: 30000 };
 
