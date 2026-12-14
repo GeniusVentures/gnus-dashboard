@@ -60,7 +60,7 @@ const EstimatePanel: React.FC = () => {
       ) : null}
       {estimate.status === "ready" && unit ? (
         <>
-          <dl className="row mt-3 mb-1">
+          <dl className="row spec-list mt-3 mb-1">
             <dt className="col-sm-4">Cost</dt>
             <dd className="col-sm-8">
               <Amount value={estimate.estimate.cost} decimals={unit.decimals} symbol={unit.symbol} />

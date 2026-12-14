@@ -133,7 +133,7 @@ const RUN: Record<Action, (store: SessionStore) => void> = {
 };
 
 const Banner: React.FC<{ title: string; body: string }> = ({ title, body }) => (
-  <div role="status" className="alert alert-warning rounded-0 mb-0 text-center">
+  <div role="status" className="alert alert-warning site-banner mb-0 text-center">
     <strong>{title}</strong> <span>{body}</span>
   </div>
 );
@@ -172,7 +172,7 @@ const WalletGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }
   const { action, secondary, link } = screen;
   return (
-    <section className="text-center py-5 container" role="status">
+    <section className="text-center py-5 container gate-screen" role="status">
       <h1 className="display-6">{screen.heading}</h1>
       <p className="fs-5">
         {screen.spinner ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : null}

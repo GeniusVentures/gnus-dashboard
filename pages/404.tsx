@@ -8,7 +8,9 @@ const NotFound: React.FC = () => (
     </Head>
     <h1 className="display-4">Page not found</h1>
     <p className="fs-4">This page does not exist.</p>
-    <Link href="/">Back to the dashboard</Link>
+    <Link href="/" className="btn btn-primary">
+      Back to the dashboard
+    </Link>
   </section>
 );
 

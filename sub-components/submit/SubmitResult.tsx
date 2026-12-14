@@ -72,7 +72,7 @@ const Details: React.FC<{ details: SubmissionOutcome; unit: Accounts["unit"] | n
 }) => (
   <>
     {details.burnTxHash ? <BurnHash hash={details.burnTxHash} chainId={chainId} /> : null}
-    <dl className="row mb-3">
+    <dl className="row spec-list mb-3">
       {/* No unit from the wallet, no amount: a guessed decimals or symbol would price the payment wrong. */}
       {unit && details.cost ? (
         <>

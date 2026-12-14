@@ -11,7 +11,7 @@ const Notice: React.FC<{ session: SessionStore }> = ({ session }) => {
     return null;
   }
   return (
-    <p role="alert" className="alert alert-warning rounded-0 mb-0 text-center">
+    <p role="alert" className="alert alert-warning site-banner mb-0 text-center">
       {DISCONNECTED}
     </p>
   );

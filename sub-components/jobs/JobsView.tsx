@@ -84,7 +84,7 @@ const JobsBody: React.FC = () => {
   if (query.isError && jobs.length === 0) {
     const error = query.error;
     return (
-      <div role="alert" className="text-danger-emphasis">
+      <div role="alert" className="empty-state">
         <h2 className="h4">Couldn&apos;t load your jobs</h2>
         <p>{error instanceof GnusError ? error.message : UNEXPECTED}</p>
         <button type="button" className="btn btn-primary" onClick={() => void query.refetch()}>
@@ -96,7 +96,12 @@ const JobsBody: React.FC = () => {
   if (jobs.length === 0 || !unit) {
     return (
       <div className="empty-state" aria-live="polite">
-        <div className="empty-icon" aria-hidden="true">📋</div>
+        <div className="empty-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="5" y="4" width="14" height="17" rx="2" />
+            <path d="M9 4V3h6v1M9 10h6M9 14h4" />
+          </svg>
+        </div>
         <h2>No jobs yet</h2>
         <p>
           Jobs you submit from this account show up here with live status, results and spending.
@@ -160,7 +165,7 @@ const JobsBody: React.FC = () => {
       {shown.length === 0 ? (
         <p role="status">No loaded job matches.</p>
       ) : (
-        <div className="table-responsive">
+        <div className="table-responsive table-panel">
           <table className="table align-middle">
             <caption className="visually-hidden">Your jobs, newest first</caption>
             <thead>
@@ -181,11 +186,11 @@ const JobsBody: React.FC = () => {
                   <td>
                     <time dateTime={job.submittedAt}>{when.format(new Date(job.submittedAt))}</time>
                   </td>
-                  <td>
+                  <td data-label="Cost">
                     <Amount value={job.cost} decimals={unit.decimals} symbol={unit.symbol} />
                   </td>
-                  <td>{job.origin}</td>
-                  <td>
+                  <td data-label="From">{job.origin}</td>
+                  <td data-label="Job">
                     <Link
                       href={`/jobs/detail?hash=${job.burnTxHash}`}
                       ref={(element) => {
@@ -213,7 +218,7 @@ const JobsBody: React.FC = () => {
         </div>
       ) : null}
       {query.hasNextPage || query.isFetchNextPageError ? (
-        <button type="button" className="btn btn-primary" disabled={query.isFetchingNextPage} onClick={loadMore}>
+        <button type="button" className="btn border mt-3" disabled={query.isFetchingNextPage} onClick={loadMore}>
           {query.isFetchingNextPage ? "Loading more jobs" : query.isFetchNextPageError ? "Retry" : "Load more jobs"}
         </button>
       ) : null}

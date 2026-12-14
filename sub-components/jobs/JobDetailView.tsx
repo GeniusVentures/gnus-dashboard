@@ -22,10 +22,12 @@ const POLL_MS = 30000;
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 
 const NoJob: React.FC<{ title: string; body: string }> = ({ title, body }) => (
-  <div>
+  <div className="empty-state">
     <h2 className="h4">{title}</h2>
     <p>{body}</p>
-    <Link href="/jobs">My jobs</Link>
+    <Link href="/jobs" className="btn border">
+      My jobs
+    </Link>
   </div>
 );
 
@@ -33,7 +35,7 @@ const Result: React.FC<{ job: NonNullable<JobLookup> }> = ({ job }) => {
   const { result } = job;
   return (
     <>
-      <h2 className="h4 mt-4">Result</h2>
+      <h2 className="h4 mt-4 section-heading">Result</h2>
       {result === null ? (
         <>
           <p className="mb-1">Result not available yet</p>
@@ -44,14 +46,18 @@ const Result: React.FC<{ job: NonNullable<JobLookup> }> = ({ job }) => {
           {result.cids.length === 0 ? (
             <p>No result files</p>
           ) : (
-            <ul className="list-unstyled">
+            <ul className="list-unstyled result-cids">
               {result.cids.map((cid) => {
                 const href = cidHref(cid);
                 return (
                   <li key={cid} className="d-flex flex-wrap align-items-center gap-3">
                     <code>{cid}</code>
                     {href ? (
-                      <ExternalLink href={href} aria-label={`Open in IPFS gateway: ${cid}`}>
+                      <ExternalLink
+                        href={href}
+                        aria-label={`Open in IPFS gateway: ${cid}`}
+                        className="btn border ms-auto"
+                      >
                         Open in IPFS gateway
                       </ExternalLink>
                     ) : null}
@@ -64,7 +70,7 @@ const Result: React.FC<{ job: NonNullable<JobLookup> }> = ({ job }) => {
             <pre
               tabIndex={0}
               aria-label="Result data"
-              className="border rounded p-2 overflow-auto"
+              className="code-panel overflow-auto"
               style={{ maxHeight: "20rem" }}
             >
               {JSON.stringify(result.data, null, 2)}
@@ -74,7 +80,7 @@ const Result: React.FC<{ job: NonNullable<JobLookup> }> = ({ job }) => {
       )}
       {job.error ? (
         <>
-          <h2 className="h4 mt-4">Error</h2>
+          <h2 className="h4 mt-4 section-heading">Error</h2>
           <p>{job.error}</p>
         </>
       ) : null}
@@ -87,6 +93,7 @@ const Fields: React.FC<{ job: NonNullable<JobLookup> }> = ({ job }) => {
   const unit = state.accounts?.unit;
   return (
     <>
+      <div className="facts-card">
       <p className="d-flex flex-wrap gap-3">
         {job.burnTxHash ? (
           <AddressChip label="Burn transaction" address={job.burnTxHash} copyName="Copy burn transaction hash" />
@@ -99,7 +106,7 @@ const Fields: React.FC<{ job: NonNullable<JobLookup> }> = ({ job }) => {
           <span>Node account {NOT_RECORDED}</span>
         )}
       </p>
-      <dl className="row">
+      <dl className="row spec-list">
         <dt className="col-sm-3">Status</dt>
         <dd className="col-sm-9">
           <JobStatusBadge status={job.status} explain />
@@ -132,6 +139,7 @@ const Fields: React.FC<{ job: NonNullable<JobLookup> }> = ({ job }) => {
           <code>{job.idempotencyKey}</code>
         </dd>
       </dl>
+      </div>
       <Result job={job} />
     </>
   );
@@ -163,7 +171,7 @@ const JobDetailBody: React.FC<{ jobRef: JobRef }> = ({ jobRef }) => {
   }
   if (query.isError) {
     return (
-      <div role="alert" className="text-danger-emphasis">
+      <div role="alert" className="empty-state">
         <h2 className="h4">Couldn&apos;t load this job</h2>
         <p>{query.error instanceof GnusError ? query.error.message : UNEXPECTED}</p>
         <button type="button" className="btn btn-primary" onClick={() => void query.refetch()}>

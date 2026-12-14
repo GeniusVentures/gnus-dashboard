@@ -23,15 +23,15 @@ const SubmitFlow: React.FC = () => {
         {state.step === "job" ? (
           <>
             <div className="step-flow">
-              <div className="mb-4">
+              <div className="step-card">
                 <span className="step-label">Load the job definition</span>
                 <JobInput />
               </div>
-              <div className="mb-4">
+              <div className="step-card">
                 <span className="step-label">Estimate the cost</span>
                 <EstimatePanel />
               </div>
-              <div className="mb-4">
+              <div className="step-card">
                 <span className="step-label">Pay and submit</span>
                 <SubmitPanel />
               </div>

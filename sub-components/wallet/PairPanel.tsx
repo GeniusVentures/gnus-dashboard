@@ -42,7 +42,7 @@ const PairPanel: React.FC<Props> = ({ uri, declined, onTryAgain }) => {
 
   if (uri === null) {
     return (
-      <section className="text-center py-5 container" role="status">
+      <section className="text-center py-5 container gate-screen" role="status">
         <h1 className="display-6">GeniusWallet declined the connection.</h1>
         {declined ? <p className="fs-5">{declined}</p> : null}
         <button type="button" className="btn btn-primary" onClick={onTryAgain}>
@@ -53,13 +53,13 @@ const PairPanel: React.FC<Props> = ({ uri, declined, onTryAgain }) => {
   }
 
   return (
-    <section className="text-center py-5 container" aria-labelledby="pair-heading">
+    <section className="text-center py-5 container gate-screen" aria-labelledby="pair-heading">
       <h1 className="display-6" id="pair-heading">
         Connect GeniusWallet
       </h1>
       <p className="fs-5">Scan this code with GeniusWallet, or copy the link into GeniusWallet.</p>
       <p>
-        <span className="d-inline-block bg-white border border-secondary rounded p-3">
+        <span className="pair-qr d-inline-block">
           <QRCodeSVG
             value={uri}
             size={224}

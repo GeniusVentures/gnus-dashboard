@@ -15,7 +15,7 @@ const JobPreview: React.FC<{ parsed: ParsedJob }> = ({ parsed }) => {
       <pre
         tabIndex={0}
         aria-labelledby="job-preview-heading"
-        className="border rounded p-2 mb-0 overflow-auto"
+        className="code-panel mb-0 overflow-auto"
         style={{ maxHeight: "20rem" }}
       >
         {text}

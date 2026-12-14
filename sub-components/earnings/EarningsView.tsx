@@ -36,7 +36,7 @@ const EarningsBody: React.FC = () => {
   }
   if (query.isError) {
     return (
-      <div role="alert" className="text-danger-emphasis">
+      <div role="alert" className="empty-state">
         <h2 className="h4">Couldn&apos;t load your earnings</h2>
         <p>{query.error instanceof GnusError ? query.error.message : UNEXPECTED}</p>
         <button type="button" className="btn btn-primary" onClick={() => void query.refetch()}>
@@ -79,45 +79,76 @@ const EarningsBody: React.FC = () => {
           </div>
         </div>
       </div>
-      <dl className="row">
-        <dt className="col-sm-4">Node account balance (SGNUS)</dt>
-        <dd className="col-sm-8">
-          <Amount value={data.balance} decimals={unit.decimals} symbol={unit.symbol} />
-          <div className="small">Held by the node account on the SuperGenius network, not by the wallet that pays.</div>
-        </dd>
-        <dt className="col-sm-4">Jobs processed</dt>
-        <dd className="col-sm-8">
-          <Amount value={data.processing.jobsProcessed} decimals={0} />
-          {data.processing.jobsProcessed === null ? (
-            <div className="small">The network doesn&apos;t report processed jobs per account yet.</div>
-          ) : null}
-        </dd>
-        <dt className="col-sm-4">Earned in total</dt>
-        <dd className="col-sm-8">
-          <Amount value={data.earned.total} decimals={unit.decimals} symbol={unit.symbol} />
-          {data.earned.total === null ? (
-            <div className="small">The network doesn&apos;t report earnings per account yet.</div>
-          ) : null}
-        </dd>
+      <dl className="row earnings-tiles">
+        <div className="earn-tile">
+          <span className="tile-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 19h16M5 15l4-5 4 3 6-7" />
+            </svg>
+          </span>
+          <dt className="col-sm-4">Node account balance (SGNUS)</dt>
+          <dd className="col-sm-8">
+            <Amount value={data.balance} decimals={unit.decimals} symbol={unit.symbol} />
+            <div className="small">Held by the node account on the SuperGenius network, not by the wallet that pays.</div>
+          </dd>
+        </div>
+        <div className="earn-tile">
+          <span className="tile-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+              <path d="M9 9h6v6H9z" />
+            </svg>
+          </span>
+          <dt className="col-sm-4">Jobs processed</dt>
+          <dd className="col-sm-8">
+            <Amount value={data.processing.jobsProcessed} decimals={0} />
+            {data.processing.jobsProcessed === null ? (
+              <div className="small">The network doesn&apos;t report processed jobs per account yet.</div>
+            ) : null}
+          </dd>
+        </div>
+        <div className="earn-tile">
+          <span className="tile-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="8" />
+              <path d="M12 8v4l3 2" />
+            </svg>
+          </span>
+          <dt className="col-sm-4">Earned in total</dt>
+          <dd className="col-sm-8">
+            <Amount value={data.earned.total} decimals={unit.decimals} symbol={unit.symbol} />
+            {data.earned.total === null ? (
+              <div className="small">The network doesn&apos;t report earnings per account yet.</div>
+            ) : null}
+          </dd>
+        </div>
       </dl>
       <p className="small text-body-secondary">
         These figures cover this account only, not its child accounts.
       </p>
-      <h2 className="h4 mt-4">Earnings history</h2>
+      <h2 className="h4 mt-4 section-heading">Earnings history</h2>
       {history === null ? (
         <div className="empty-state">
-          <div className="empty-icon" aria-hidden="true">📈</div>
+          <div className="empty-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 19h16M5 15l4-5 4 3 6-7" />
+            </svg>
+          </div>
           <h2>History not available yet</h2>
           <p>Your earnings history shows up here once the network reports it.</p>
         </div>
       ) : history.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-icon" aria-hidden="true">📈</div>
+          <div className="empty-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 19h16M5 15l4-5 4 3 6-7" />
+            </svg>
+          </div>
           <h2>No earnings recorded yet</h2>
           <p>Processed jobs land here as they pay out. Submit or process a job to start.</p>
         </div>
       ) : (
-        <div className="table-responsive">
+        <div className="table-responsive table-panel">
           <table className="table">
             <caption className="visually-hidden">Earnings history</caption>
             <thead>
@@ -133,10 +164,10 @@ const EarningsBody: React.FC = () => {
                   <td>
                     <time dateTime={row.at}>{stamp.format(new Date(row.at))}</time>
                   </td>
-                  <td>
+                  <td data-label="Amount">
                     <Amount value={row.amount} decimals={unit.decimals} symbol={unit.symbol} />
                   </td>
-                  <td>{row.jobId}</td>
+                  <td data-label="Job id">{row.jobId}</td>
                 </tr>
               ))}
             </tbody>
