@@ -226,7 +226,9 @@ h2 {
 }
 
 .table-panel td {
-  white-space: nowrap;
+  // Long origins (full URLs) wrap instead of pushing the table past the panel.
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 // Code blocks and the result <pre>: near-black inset inside the surface.
@@ -275,6 +277,7 @@ input.form-control {
   border-radius: 999px;
   min-height: 44px;
   padding: 0.5rem 1.125rem;
+  max-width: 100%;
 }
 
 textarea.form-control {
@@ -1013,10 +1016,6 @@ section.text-center.py-5 .display-4 + .fs-4 {
   dl.earnings-tiles {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .gate-screen {
-    margin-inline: calc(var(--fc-gutter-x, 1.5rem) * 0.5);
-  }
 }
 
 // Below 768px the jobs and history tables turn into stacked cards. The
@@ -1093,5 +1092,13 @@ section.text-center.py-5 .display-4 + .fs-4 {
   .table-panel td:nth-child(n + 3)::before {
     content: attr(data-label);
     color: var(--gnus-muted);
+  }
+
+  // The earnings table's second column is an amount, not a timestamp, so it
+  // keeps its label when it lands in the card's top-right slot.
+  .table-panel td:nth-child(2)[data-label]::before {
+    content: attr(data-label);
+    color: var(--gnus-muted);
+    margin-right: 0.75rem;
   }
 }
