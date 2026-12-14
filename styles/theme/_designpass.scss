@@ -297,6 +297,12 @@ input.form-control {
   max-width: 100%;
 }
 
+// The jobs search button aligns to the flex item's bottom edge, so the legacy
+// stacked-form margin-bottom on .form-control would drop it below the pill.
+form[role="search"] input.form-control {
+  margin-bottom: 0;
+}
+
 textarea.form-control {
   border-radius: 0.625rem;
   padding: 1rem;
