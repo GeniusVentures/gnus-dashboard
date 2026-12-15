@@ -25,6 +25,8 @@ export const NO_REPLY_MS = 15000;
 const MAX_DETAIL = 200;
 const PROPOSAL_EXPIRED = "Proposal expired";
 const PING_MS = 10000;
+/** A wallet that goes away without a session_delete is otherwise noticed only by the next read. */
+const LIVENESS_MS = 30000;
 const END_REASON = { code: 6000, message: "User disconnected." };
 
 /** Seconds between getAccounts retries while the wallet is starting up; the last step repeats. */
@@ -67,6 +69,7 @@ export function createSessionStore(env: SessionEnv): SessionStore {
   // A proposal expired while the tab was hidden; the next visit asks for a fresh code.
   let pairingStale = false;
   let retryTimer: unknown = null;
+  let livenessTimer: unknown = null;
   let retryStep = 0;
   let readInFlight = false;
   // The connect read belongs to a session restored from storage, whose first failure can mean the wallet revoked it.
@@ -170,7 +173,11 @@ export function createSessionStore(env: SessionEnv): SessionStore {
 
   function onVisible(): void {
     if (env.isVisible?.() === false) {
+      stopLiveness();
       return;
+    }
+    if (wcSession) {
+      void checkLiveness();
     }
     if (pairingStale) {
       pair();
@@ -206,6 +213,7 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     const ended = (): void => {
       if (kind === "walletconnect") {
         wcSession = null;
+        stopLiveness();
       }
       dispatch({ type: kind === "walletconnect" ? "sessionEnded" : "disconnected" });
     };
@@ -224,6 +232,7 @@ export function createSessionStore(env: SessionEnv): SessionStore {
   }
 
   function closeWalletConnect(): void {
+    stopLiveness();
     const closing = walletConnect;
     walletConnect = null;
     wcSession = null;
@@ -238,6 +247,7 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     }
     wcSession = session;
     attach(wcModule.createWalletConnectTransport(walletConnect, session, { firstReadOpensPrompt }), "walletconnect");
+    scheduleLiveness();
   }
 
   // The wallet's decision stands, but a session that is not GeniusWallet, or too old, is ended here so the next connect pairs fresh.
@@ -311,8 +321,45 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     });
   }
 
+  function stopLiveness(): void {
+    if (livenessTimer !== null) {
+      env.clearTimeout(livenessTimer);
+      livenessTimer = null;
+    }
+  }
+
+  function scheduleLiveness(): void {
+    if (livenessTimer !== null || disposed || !wcSession || env.isVisible?.() === false) {
+      return;
+    }
+    livenessTimer = env.setTimeout(() => {
+      livenessTimer = null;
+      void checkLiveness();
+    }, LIVENESS_MS);
+  }
+
+  // One unanswered ping ends the session the same way a restore that finds it gone does;
+  // a timeout while the page itself is offline says nothing about the wallet.
+  async function checkLiveness(): Promise<void> {
+    const wc = walletConnect;
+    const topic = wcSession?.topic;
+    if (!wc || !topic) {
+      return;
+    }
+    const answer = await pingWithin(wc, topic);
+    if (disposed || wcSession?.topic !== topic) {
+      return;
+    }
+    if (answer === "ok" || (answer === "timeout" && !wc.isOnline())) {
+      scheduleLiveness();
+      return;
+    }
+    dropSessionAndPair();
+  }
+
   // The session is gone on the wallet side: end it here too and ask for a fresh code.
   function dropSessionAndPair(): void {
+    stopLiveness();
     const topic = wcSession?.topic ?? pendingSession?.topic;
     wcSession = null;
     pendingSession = null;
@@ -362,6 +409,7 @@ export function createSessionStore(env: SessionEnv): SessionStore {
   }
 
   function disconnect(): void {
+    stopLiveness();
     const topic = wcSession?.topic ?? pendingSession?.topic;
     wcSession = null;
     pendingSession = null;
@@ -469,6 +517,7 @@ export function createSessionStore(env: SessionEnv): SessionStore {
       disposed = true;
       listeners.clear();
       stopRetryTimer();
+      stopLiveness();
       for (const cleanup of cleanups.splice(0)) {
         cleanup();
       }
