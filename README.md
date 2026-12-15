@@ -41,6 +41,11 @@ relay over the mock wallet: `approve`, `decline`, `notGenius`, `oldGenius`, `pro
 `latency`, `dropEvents` or `zombie`. The relay answers by itself after two seconds. `?gnusMock=<profile>` picks the
 wallet behind it.
 
+## Testing
+
+How to test the dashboard end to end — the local suites, the mock wallet, a real GeniusWallet, and paying for a
+job on a local Sepolia fork — is documented in [docs/testing.md](docs/testing.md).
+
 ## Hosting
 
 The static export is published to Cloudflare Pages by `.github/workflows/deploy.yml`: a push to `main` deploys production,
