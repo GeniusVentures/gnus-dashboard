@@ -152,13 +152,13 @@ Fund the paying address on the fork (all local; the public chain is only read):
 
 ```bash
 RPC=http://127.0.0.1:8545
-TOKEN=0x9af8050220D8C355CA3c6dC00a78B474cd3e3c70          # GNUS on Sepolia
+GNUS_CONTRACT=0x9af8050220D8C355CA3c6dC00a78B474cd3e3c70  # GNUS on Sepolia
 PAYER=<your paying address>
 
 ~/.foundry/bin/cast rpc anvil_setBalance $PAYER 0x1000000000000000000 --rpc-url $RPC
-OWNER=$(~/.foundry/bin/cast call $TOKEN "owner()(address)" --rpc-url $RPC)
+OWNER=$(~/.foundry/bin/cast call $GNUS_CONTRACT "owner()(address)" --rpc-url $RPC)
 ~/.foundry/bin/cast rpc anvil_impersonateAccount $OWNER --rpc-url $RPC
-~/.foundry/bin/cast send $TOKEN "mint(address,uint256)" $PAYER 1000000000000000000 \
+~/.foundry/bin/cast send $GNUS_CONTRACT "mint(address,uint256)" $PAYER 1000000000000000000 \
   --from $OWNER --unlocked --rpc-url $RPC
 ```
 
@@ -180,7 +180,7 @@ anvil running for the session, or pass `--state <file>` to persist it.
 ### Route B — real Sepolia funds
 
 Faucet ETH plus GNUS on Sepolia. The token's `mint` is owner-gated, so ask the
-token contract's owner (`cast call $TOKEN "owner()(address)"`) to mint test
+token contract's owner (`cast call $GNUS_CONTRACT "owner()(address)"`) to mint test
 GNUS to the paying address.
 
 ## The PR preview and check-deploy
