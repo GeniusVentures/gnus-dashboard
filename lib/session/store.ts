@@ -25,7 +25,7 @@ export const NO_REPLY_MS = 15000;
 const MAX_DETAIL = 200;
 const PROPOSAL_EXPIRED = "Proposal expired";
 const PING_MS = 10000;
-/** A wallet that goes away without a session_delete is otherwise noticed only by the next read. */
+/** A wallet that revoked the site answers pings but drops reads, so only a read notices it going. */
 const LIVENESS_MS = 30000;
 const END_REASON = { code: 6000, message: "User disconnected." };
 
@@ -321,6 +321,24 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     });
   }
 
+  // The liveness probe: a real authorised read through the page's own client, silent either way.
+  // Not tracked and never dispatched on, so it cannot show the no-reply hint or re-render anything.
+  function readWithin(live: GnusClient): Promise<"answered" | "silent" | "refused" | "error"> {
+    return new Promise((resolve) => {
+      const timer = env.setTimeout(() => resolve("silent"), NO_REPLY_MS);
+      live.getAccounts().then(
+        () => {
+          env.clearTimeout(timer);
+          resolve("answered");
+        },
+        (err: unknown) => {
+          env.clearTimeout(timer);
+          resolve(normalizeError(err).kind === "unauthorized" ? "refused" : "error");
+        },
+      );
+    });
+  }
+
   function stopLiveness(): void {
     if (livenessTimer !== null) {
       env.clearTimeout(livenessTimer);
@@ -338,19 +356,27 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     }, LIVENESS_MS);
   }
 
-  // One unanswered ping ends the session the same way a restore that finds it gone does;
-  // a timeout while the page itself is offline says nothing about the wallet.
+  // One read that gets no answer within the shared bound, or a refusal, ends the session the same
+  // way a restore that finds it gone does. A miss while the page itself is offline says nothing
+  // about the wallet. A revoked wallet still answers pings, which is why the probe is a read.
   async function checkLiveness(): Promise<void> {
     const wc = walletConnect;
     const topic = wcSession?.topic;
-    if (!wc || !topic) {
+    const live = client;
+    if (!wc || !topic || !live) {
       return;
     }
-    const answer = await pingWithin(wc, topic);
+    // The handshake's waits belong to the wallet or the user, not to a revoke: a first read the
+    // wallet may still be prompting for, or a startingUp retry, must not be judged as a miss.
+    if (state.phase !== "ready" && state.phase !== "switching" && state.phase !== "notResponding") {
+      scheduleLiveness();
+      return;
+    }
+    const answer = await readWithin(live);
     if (disposed || wcSession?.topic !== topic) {
       return;
     }
-    if (answer === "ok" || (answer === "timeout" && !wc.isOnline())) {
+    if (answer === "answered" || answer === "error" || (answer === "silent" && !wc.isOnline())) {
       scheduleLiveness();
       return;
     }

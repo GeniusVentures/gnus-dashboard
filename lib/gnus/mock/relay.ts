@@ -250,7 +250,8 @@ export function createFakeRelay(options: RelayOptions = {}): FakeRelay {
     },
     request({ topic, chainId, request, expiry }) {
       requests.push({ method: request.method, params: wire(request.params), expiry, chainId, topic });
-      if (!online || walletIgnoresRequests) {
+      // No responder for a topic whose delete is still queued either: the wallet is gone, so reads get no answer.
+      if (!online || walletIgnoresRequests || queuedDeletes.some((pending) => pending.topic === topic)) {
         return new Promise(() => {});
       }
       const run = provider.request({ method: request.method, params: wire(request.params) });

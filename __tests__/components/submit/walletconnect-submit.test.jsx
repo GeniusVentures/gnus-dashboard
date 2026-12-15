@@ -50,7 +50,9 @@ describe("a submit whose reply never reaches the page", () => {
     await settle();
     expect(screen.getByText(NOT_SEEN)).toBeInTheDocument();
     expect(submitCalls(relay.provider)).toHaveLength(1);
-    expect(relay.provider.controls.calls.at(-1)).toMatchObject({ method: "gnus_getJob" });
+    // The page's own calls end at the key lookup; the 30 s liveness getAccounts runs in between.
+    const own = relay.provider.controls.calls.filter((c) => c.method !== "gnus_getAccounts");
+    expect(own.at(-1)).toMatchObject({ method: "gnus_getJob" });
 
     await tick(50_000);
     act(() => relay.provider.controls.answerConfirm(true));
