@@ -55,3 +55,29 @@ SCHEMES.forEach(({ name, background }) => {
     });
   });
 });
+
+// The pairing screen offers a geniuswallet:// deep link only where the browser can open the wallet app.
+const PHONE_UA =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+const FAKE_URI = "wc:fakeproposal1@2?relay-protocol=irn&symKey=fakekey";
+
+describe("the pairing deep link", () => {
+  it("a phone user agent gets Open GeniusWallet with the encoded uri", () => {
+    cy.visit("/?gnusWc=proposalExpires", {
+      onBeforeLoad(win) {
+        Object.defineProperty(win.navigator, "userAgent", { configurable: true, value: PHONE_UA });
+      },
+    });
+    cy.contains("a", "Open GeniusWallet", SLOW)
+      .should("have.attr", "href", `geniuswallet://wc?uri=${encodeURIComponent(FAKE_URI)}`)
+      .and("have.class", "btn-primary");
+    cy.contains("button", "Copy link").should("not.have.class", "btn-primary");
+  });
+
+  it("a desktop user agent gets no deep link", () => {
+    cy.visit("/?gnusWc=proposalExpires");
+    cy.get("svg[aria-label='WalletConnect pairing code']", SLOW);
+    cy.contains("a", "Open GeniusWallet").should("not.exist");
+    cy.contains("button", "Copy link").should("have.class", "btn-primary");
+  });
+});

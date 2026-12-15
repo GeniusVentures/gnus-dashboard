@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { canOpenWalletApp } from "../../lib/canOpenWalletApp";
 import { copyText } from "../../lib/copyText";
 import ExternalLink from "../shared/ExternalLink";
 
 const FEEDBACK_MS = 2000;
 const SITE = "https://gnus.ai/";
+const WALLET_LINK = "geniuswallet://wc?uri=";
 
 type Result = "idle" | "copied" | "failed";
 
@@ -40,6 +42,10 @@ const PairPanel: React.FC<Props> = ({ uri, declined, onTryAgain }) => {
     }
   }
 
+  // The static export renders on a server with no navigator; the pairing screen only appears after hydration.
+  const openInWallet =
+    typeof navigator !== "undefined" && canOpenWalletApp(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+
   if (uri === null) {
     return (
       <section className="text-center py-5 container gate-screen" role="status">
@@ -57,7 +63,11 @@ const PairPanel: React.FC<Props> = ({ uri, declined, onTryAgain }) => {
       <h1 className="display-6" id="pair-heading">
         Connect GeniusWallet
       </h1>
-      <p className="fs-5">Copy the link, then in GeniusWallet open WalletConnect, choose “Enter URI Manually” and paste it.</p>
+      <p className="fs-5">
+        {openInWallet
+          ? "Tap Open GeniusWallet, or copy the link and paste it in GeniusWallet under WalletConnect, “Enter URI Manually”."
+          : "Copy the link, then in GeniusWallet open WalletConnect, choose “Enter URI Manually” and paste it."}
+      </p>
       <p>
         <span className="pair-qr d-inline-block">
           <QRCodeSVG
@@ -71,8 +81,13 @@ const PairPanel: React.FC<Props> = ({ uri, declined, onTryAgain }) => {
           />
         </span>
       </p>
+      {openInWallet ? (
+        <p>
+          <a className="btn btn-primary" href={WALLET_LINK + encodeURIComponent(uri)}>Open GeniusWallet</a>
+        </p>
+      ) : null}
       <p>
-        <button type="button" className="btn btn-primary" onClick={copy}>
+        <button type="button" className={openInWallet ? "btn border" : "btn btn-primary"} onClick={copy}>
           Copy link
         </button>
       </p>

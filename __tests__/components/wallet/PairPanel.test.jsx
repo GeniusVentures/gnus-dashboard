@@ -127,6 +127,69 @@ describe("the wrong wallet", () => {
   });
 });
 
+describe("opening the wallet app from the pairing screen", () => {
+  const ANDROID_UA =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+  const IPHONE_UA =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+  const IPAD_REPORTING_MAC_UA =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
+
+  // jsdom's own navigator is restored by giving the properties back their jsdom values.
+  const setDevice = (userAgent, maxTouchPoints) => {
+    Object.defineProperty(navigator, "userAgent", { configurable: true, value: userAgent });
+    Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: maxTouchPoints });
+  };
+
+  afterEach(() => {
+    setDevice("Mozilla/5.0 (linux) AppleWebKit/537.36 (KHTML, like Gecko) jsdom/26.1.0", undefined);
+  });
+
+  test("an Android phone gets Open GeniusWallet above a secondary Copy link", async () => {
+    setDevice(ANDROID_UA, 5);
+    const { relay } = await pairing();
+    const uri = relay.controls.proposals[0].uri;
+    const open = screen.getByRole("link", { name: "Open GeniusWallet" });
+    expect(open).toHaveAttribute("href", `geniuswallet://wc?uri=${encodeURIComponent(uri)}`);
+    expect(open).toHaveClass("btn", "btn-primary");
+    const copy = screen.getByRole("button", { name: "Copy link" });
+    expect(copy).toHaveClass("btn", "border");
+    expect(open.closest("p").nextElementSibling).toContainElement(copy);
+    expect(
+      screen.getByText(
+        "Tap Open GeniusWallet, or copy the link and paste it in GeniusWallet under WalletConnect, “Enter URI Manually”.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Copy the link, then in GeniusWallet/)).toBeNull();
+  });
+
+  test("an iPhone gets the deep link too", async () => {
+    setDevice(IPHONE_UA, 5);
+    const { relay } = await pairing();
+    expect(screen.getByRole("link", { name: "Open GeniusWallet" })).toHaveAttribute(
+      "href",
+      `geniuswallet://wc?uri=${encodeURIComponent(relay.controls.proposals[0].uri)}`,
+    );
+  });
+
+  test("an iPad reporting desktop Safari is recognised by its touch points", async () => {
+    setDevice(IPAD_REPORTING_MAC_UA, 5);
+    await pairing();
+    expect(screen.getByRole("link", { name: "Open GeniusWallet" })).toBeInTheDocument();
+  });
+
+  test("a desktop browser gets no deep link and Copy link stays primary", async () => {
+    setDevice(
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      0,
+    );
+    await pairing();
+    expect(screen.queryByRole("link", { name: "Open GeniusWallet" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy link" })).toHaveClass("btn", "btn-primary");
+    expect(screen.getByText(/Copy the link, then in GeniusWallet/)).toBeInTheDocument();
+  });
+});
+
 describe("accessibility", () => {
   test("pairing, declined and both refusals have no axe violations", async () => {
     const pair = await pairing({ profile: "decline" });
