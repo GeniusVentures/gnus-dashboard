@@ -35,7 +35,7 @@ function expectNoViolations() {
 const STATES = [
   ["pairing", "proposalExpires", () => cy.get("svg[aria-label='WalletConnect pairing code']", SLOW)],
   ["declined", "decline", () => cy.contains("h1", "GeniusWallet declined the connection.", SLOW)],
-  ["not GeniusWallet", "notGenius", () => cy.contains("The wallet you connected is not GeniusWallet.", SLOW)],
+  ["not GeniusWallet", "notGenius", () => cy.contains("The wallet you connected does not support this dashboard.", SLOW)],
   ["old GeniusWallet", "oldGenius", () => cy.contains("h1", "Update GeniusWallet", SLOW)],
   ["Wallet offline", "offline", () => cy.contains("h1", "Wallet offline", SLOW)],
   ["connected with Disconnect", "approve", () => cy.contains("button", "Disconnect", SLOW)],

@@ -97,7 +97,11 @@ describe("the wrong wallet", () => {
     act(() => relay.controls.approvePending());
     await tick(0);
     expect(screen.getByRole("heading", { name: "GeniusWallet required" })).toBeInTheDocument();
-    expect(screen.getByText("The wallet you connected is not GeniusWallet. Connect GeniusWallet instead.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The wallet you connected does not support this dashboard. Connect GeniusWallet, or update it if that is the wallet you used."
+      )
+    ).toBeInTheDocument();
     expect(relay.controls.disconnects).toHaveLength(1);
     expect(relay.controls.requests).toHaveLength(0);
   });

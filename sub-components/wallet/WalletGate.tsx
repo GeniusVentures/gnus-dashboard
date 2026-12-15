@@ -97,7 +97,7 @@ function screenFor(state: SessionState): Screen | null {
       if (state.cause === "notGenius") {
         return {
           heading: "GeniusWallet required",
-          body: "The wallet you connected is not GeniusWallet. Connect GeniusWallet instead.",
+          body: "The wallet you connected does not support this dashboard. Connect GeniusWallet, or update it if that is the wallet you used.",
           action: { label: "Connect again", run: "connectAgain" },
           link: { label: "Get GeniusWallet", href: SITE },
         };
