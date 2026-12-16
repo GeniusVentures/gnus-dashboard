@@ -158,6 +158,7 @@ PAYER=<your paying address>
 ~/.foundry/bin/cast rpc anvil_setBalance $PAYER 0x1000000000000000000 --rpc-url $RPC
 OWNER=$(~/.foundry/bin/cast call $GNUS_CONTRACT "owner()(address)" --rpc-url $RPC)
 ~/.foundry/bin/cast rpc anvil_impersonateAccount $OWNER --rpc-url $RPC
+~/.foundry/bin/cast rpc anvil_setBalance $OWNER 0x8AC7230489E80000 --rpc-url $RPC  # the real owner holds ~0 ETH; without gas the mint fails
 ~/.foundry/bin/cast send $GNUS_CONTRACT "mint(address,uint256)" $PAYER 1000000000000000000 \
   --from $OWNER --unlocked --rpc-url $RPC
 ```
@@ -174,7 +175,12 @@ only — check `cast receipt <burnTxHash> --rpc-url $RPC`. Nothing moves on
 public Sepolia. The real bridge never sees a fork burn, so the wallet waits up
 to a minute for the token credit and then processes the job anyway; the submit
 reports `submitted`, or `bridgedNotProcessed` with the burn hash if the SDK
-side balked. Either proves the payment leg. Fork state lives in memory: keep
+side balked. Either proves the payment leg. A full submit (burn, the ~60 s
+credit wait, SDK processing) can outlive the page's liveness probe budget:
+mid-payment the page may drop the session ("This site was disconnected during
+the payment") and show a fresh pairing code. That is expected here — re-pair,
+and the page recovers the real outcome (`submitted`, with the burn hash).
+Fork state lives in memory: keep
 anvil running for the session, or pass `--state <file>` to persist it.
 
 ### Route B — real Sepolia funds
