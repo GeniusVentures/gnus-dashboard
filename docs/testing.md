@@ -176,11 +176,10 @@ public Sepolia. The real bridge never sees a fork burn, so the wallet waits up
 to a minute for the token credit and then processes the job anyway; the submit
 reports `submitted`, or `bridgedNotProcessed` with the burn hash if the SDK
 side balked. Either proves the payment leg. A full submit (burn, the ~60 s
-credit wait, SDK processing) can outlive the page's liveness probe budget:
-mid-payment the page may drop the session ("This site was disconnected during
-the payment") and show a fresh pairing code. That is expected here — re-pair,
-and the page recovers the real outcome (`submitted`, with the burn hash).
-Fork state lives in memory: keep
+credit wait, SDK processing) holds the wallet well past a minute; the page's
+liveness probe stands down while any wallet request is in flight, so the
+session stays connected through the payment and the outcome shows without a
+re-pair. Fork state lives in memory: keep
 anvil running for the session, or pass `--state <file>` to persist it.
 
 ### Route B — real Sepolia funds
