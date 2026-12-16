@@ -412,7 +412,11 @@ export function createSubmitStore(session: SessionStore, deps: SubmitDeps): Subm
       set({ draft: sent, step: "confirm", cancelNote: false, submitError: null, notSeen: false });
       let result: SubmitResult;
       try {
-        result = await client.submitJob({ job: parsed.job, idempotencyKey: sent.idempotencyKey });
+        // A payment legitimately holds the wallet for about a minute: tracked without the hint,
+        // and the liveness probe stands down while it runs.
+        result = await session.track(client.submitJob({ job: parsed.job, idempotencyKey: sent.idempotencyKey }), {
+          hint: false,
+        });
       } catch (err) {
         if (sending === mine) {
           await failed(normalizeError(err), sent);

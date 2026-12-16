@@ -47,8 +47,8 @@ export interface SessionStore {
   tryNow(): void;
   /** The live client, or null before the injected wallet is attached. */
   getClient(): GnusClient | null;
-  /** Wraps an account read so the session can notice when the wallet stops answering. */
-  track<T>(read: Promise<T>): Promise<T>;
+  /** Wraps a wallet request so the session can notice when the wallet stops answering; `hint: false` (the submit) only marks the wallet busy, without the 15 s hint. */
+  track<T>(read: Promise<T>, options?: { hint?: boolean }): Promise<T>;
   /** An account query's error: the session moves only for the codes that concern it. */
   report(error: GnusError): void;
   dispose(): void;
@@ -72,6 +72,8 @@ export function createSessionStore(env: SessionEnv): SessionStore {
   let livenessTimer: unknown = null;
   let retryStep = 0;
   let readInFlight = false;
+  // Wallet requests the page is still owed an answer to: reads, account queries and the submit.
+  let trackedRequests = 0;
   // The connect read belongs to a session restored from storage, whose first failure can mean the wallet revoked it.
   let restoreRead = false;
   let slowReads = 0;
@@ -116,20 +118,36 @@ export function createSessionStore(env: SessionEnv): SessionStore {
     syncRetryTimer();
   }
 
-  function track<T>(read: Promise<T>): Promise<T> {
+  // The wallet owes the page an answer of its own: it is busy serving the page, not gone.
+  const requestInFlight = (): boolean => readInFlight || trackedRequests > 0;
+
+  function track<T>(read: Promise<T>, options: { hint?: boolean } = {}): Promise<T> {
+    trackedRequests += 1;
     let slow = false;
-    const timer = env.setTimeout(() => {
-      slow = true;
-      slowReads += 1;
-      dispatch({ type: "noReply" });
-    }, NO_REPLY_MS);
+    // The submit's wait is expected to run past a minute, so it marks the wallet busy without the hint.
+    const timer =
+      options.hint === false
+        ? null
+        : env.setTimeout(() => {
+            slow = true;
+            slowReads += 1;
+            dispatch({ type: "noReply" });
+          }, NO_REPLY_MS);
     const settled = (): void => {
-      env.clearTimeout(timer);
+      trackedRequests -= 1;
+      if (timer !== null) {
+        env.clearTimeout(timer);
+      }
       if (slow) {
         slowReads -= 1;
         if (slowReads === 0 && !disposed) {
           dispatch({ type: "replyArrived" });
         }
+      }
+      // The last owed answer ended the busy stretch: the next probe comes 30 s later, as after any probe.
+      if (trackedRequests === 0 && !readInFlight) {
+        stopLiveness();
+        scheduleLiveness();
       }
     };
     read.then(settled, settled);
@@ -372,11 +390,23 @@ export function createSessionStore(env: SessionEnv): SessionStore {
       scheduleLiveness();
       return;
     }
+    // A wallet serving one of the page's own requests is busy, not revoked — a submit can hold it
+    // for a minute — so it is judged only once the page asks nothing.
+    if (requestInFlight()) {
+      scheduleLiveness();
+      return;
+    }
     const answer = await readWithin(live);
     if (disposed || wcSession?.topic !== topic) {
       return;
     }
-    if (answer === "answered" || answer === "error" || (answer === "silent" && !wc.isOnline())) {
+    if (answer === "answered" || answer === "error") {
+      scheduleLiveness();
+      return;
+    }
+    // A request that began while the probe waited makes a miss meaningless; a revoke then surfaces
+    // through that request's own failure.
+    if (answer === "silent" && (requestInFlight() || !wc.isOnline())) {
       scheduleLiveness();
       return;
     }

@@ -112,4 +112,39 @@ describe("liveness reads", () => {
     expect(relay.controls.proposals).toHaveLength(2);
     expect(screen.getByRole("heading", { name: "Connect GeniusWallet" })).toBeInTheDocument();
   });
+
+  // The submit registers through track with the hint off, so this stands in for a payment the
+  // wallet is busy processing: no read of the page's gets an answer the whole time.
+  test("a submit in flight for 90 s while no read is answered keeps the session", async () => {
+    const relay = createFakeRelay();
+    const view = await connectedView(relay);
+    relay.controls.setWalletIgnoresRequests(true);
+    view.store.track(new Promise(() => {}), { hint: false });
+    await tick(90000);
+    // The connect read only: no probe was even started against the busy wallet.
+    expect(getAccountsRequests(relay)).toHaveLength(1);
+    expect(relay.controls.disconnects).toHaveLength(0);
+    expect(relay.controls.proposals).toHaveLength(1);
+    expect(screen.getByText("ready")).toBeInTheDocument();
+  });
+
+  test("after the submit ends the probe resumes 30 s later, and a silent read still ends the session", async () => {
+    const relay = createFakeRelay();
+    const view = await connectedView(relay);
+    const [session] = relay.getSessions();
+    relay.controls.setWalletIgnoresRequests(true);
+    let paid;
+    const submit = view.store.track(new Promise((resolve) => (paid = resolve)), { hint: false });
+    await tick(90000);
+    expect(screen.getByText("ready")).toBeInTheDocument();
+    paid();
+    await submit;
+    await tick(0);
+    await tick(30000);
+    expect(getAccountsRequests(relay)).toHaveLength(2);
+    await tick(15000);
+    expect(relay.controls.disconnects.map((d) => d.topic)).toEqual([session.topic]);
+    expect(relay.controls.proposals).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Connect GeniusWallet" })).toBeInTheDocument();
+  });
 });
